@@ -6,6 +6,7 @@ const fsp = fs.promises;
 
 const isMac = process.platform === 'darwin';
 app.setName('트랙 분리기');
+if (process.platform === 'win32') app.setAppUserModelId('app.tracksplitter.desktop');
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
@@ -60,7 +61,7 @@ function buildMenu() {
       show('시작점으로 이동', 'Shift+I', 'goIn', L), show('끝점으로 이동', 'Shift+O', 'goOut', L),
     ] },
     { label: '보기', submenu: [
-      { label: '인스펙터 보기/가리기', accelerator: 'Ctrl+Cmd+S', click: () => send('inspector') },
+      { label: '인스펙터 보기/가리기', accelerator: isMac ? 'Ctrl+Cmd+S' : 'Ctrl+Shift+S', click: () => send('inspector') },
       { type: 'separator' },
       { role: 'togglefullscreen', label: '전체 화면으로 전환' },
       ...(app.isPackaged ? [] : [{ type: 'separator' }, { role: 'toggleDevTools' }]),
@@ -70,6 +71,11 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+// Windows: 제목 표시줄을 숨기고 툴바 오른쪽에 창 버튼을 그린다 (색은 툴바와 맞춤)
+const overlay = () => nativeTheme.shouldUseDarkColors
+  ? { color: '#262626', symbolColor: '#ffffff', height: 52 }
+  : { color: '#ececec', symbolColor: '#1a1a1a', height: 52 };
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 820, minWidth: 900, minHeight: 600,
@@ -77,7 +83,7 @@ function createWindow() {
     ...(isMac ? {
       titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 20, y: 18 },
       vibrancy: 'sidebar', visualEffectState: 'followWindow', backgroundColor: '#00000000',
-    } : { backgroundColor: nativeTheme.shouldUseDarkColors ? '#262626' : '#ececec' }),
+    } : { titleBarStyle: 'hidden', titleBarOverlay: overlay(), backgroundColor: nativeTheme.shouldUseDarkColors ? '#262626' : '#ececec', icon: path.join(ROOT, 'favicon.png') }),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
   win.once('ready-to-show', () => win.show());
@@ -94,7 +100,7 @@ ipcMain.on('menu-state', (_e, s) => {
   const next = { loaded: !!s.loaded, canPlay: !!s.canPlay, canExport: !!s.canExport };
   if (JSON.stringify(next) !== JSON.stringify(state)) { state = next; buildMenu(); }
 });
-const startDir = (dir) => (dir && fs.existsSync(dir) ? dir : app.getPath('movies'));
+const startDir = (dir) => (dir && fs.existsSync(dir) ? dir : app.getPath(isMac ? 'movies' : 'videos'));
 // 자동 테스트용: TS_TEST_OUT 이 있으면 대화상자 없이 그 폴더를 쓴다
 const TEST_OUT = process.env.TS_TEST_OUT;
 ipcMain.handle('choose-save', async (_e, dir, name) => {
@@ -147,6 +153,10 @@ app.whenReady().then(() => {
   buildMenu();
   createWindow();
   if (isMac) systemPreferences.on?.('accent-color-changed', () => win?.webContents.send('accent', accentHex()));
+  else {
+    nativeTheme.on('updated', () => { try { win?.setTitleBarOverlay(overlay()); } catch {} });
+    systemPreferences.on?.('accent-color-changed', () => win?.webContents.send('accent', accentHex()));
+  }
   app.on('activate', () => { if (!win) createWindow(); });
 });
 

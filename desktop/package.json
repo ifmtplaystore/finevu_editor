@@ -1,7 +1,7 @@
 {
   "name": "track-splitter",
   "productName": "Track Splitter",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "영상의 비디오·오디오 트랙을 구간별로 분리하는 앱",
   "author": "Track Splitter",
   "license": "GPL-3.0-or-later",
@@ -9,7 +9,8 @@
   "scripts": {
     "prepare-app": "node ../scripts/make-web.mjs app",
     "start": "npm run prepare-app && electron .",
-    "dist:mac": "npm run prepare-app && electron-builder --mac --universal"
+    "dist:mac": "npm run prepare-app && electron-builder --mac --universal",
+    "dist:win": "npm run prepare-app && electron-builder --win portable --x64"
   },
   "devDependencies": {
     "electron": "45.4.1",
@@ -57,6 +58,20 @@
     },
     "dmg": {
       "title": "Track Splitter ${version}"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "TrackSplitter-${version}-win-x64-portable.exe"
     }
   }
 }

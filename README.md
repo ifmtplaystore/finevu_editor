@@ -1,9 +1,10 @@
-# 트랙 분리기 (Track Splitter) — macOS
+# 트랙 분리기 (Track Splitter) — macOS · Windows
 
-영상을 재생하면서 구간을 고르고, 원하는 비디오·오디오 트랙만 골라 하나의 파일이나 트랙별 파일로 저장하는 Mac 앱입니다.
+영상을 재생하면서 구간을 고르고, 원하는 비디오·오디오 트랙만 골라 하나의 파일이나 트랙별 파일로 저장하는 데스크톱 앱입니다 (macOS · Windows).
 가능하면 재인코딩 없이 자르고, 필요하면 H.264/AAC 프리셋으로 인코딩합니다. 모든 처리는 Mac 안에서 이루어집니다.
 
-- Intel · Apple Silicon 유니버설 앱, macOS 12 이상
+- macOS: Intel · Apple Silicon 유니버설 앱, macOS 12 이상
+- Windows: 10/11 x64, 설치 없이 실행하는 exe 하나
 - 라이트/다크 모드, 시스템 강조 색상, 반투명 사이드바, 메뉴 막대와 단축키
 - macOS 기본 열기·저장·폴더 선택 창, 저장 후 Finder에서 보기, 완료 알림
 
@@ -31,17 +32,22 @@
 
 ## 다운로드
 
-[Releases](https://github.com/ifmtplaystore/finevu_editor/releases/latest)에서 `TrackSplitter-<버전>-mac-universal.dmg`를 받으세요.
+[Releases](https://github.com/ifmtplaystore/finevu_editor/releases/latest)에서 받으세요.
 
+**macOS** — `TrackSplitter-<버전>-mac-universal.dmg`
 1. dmg를 열고 **Track Splitter**를 응용 프로그램 폴더로 끌어다 놓습니다.
 2. 처음 실행하면 "확인되지 않은 개발자" 경고가 뜹니다 (Apple Developer ID 서명 전이기 때문).
 3. **시스템 설정 → 개인정보 보호 및 보안**에서 맨 아래 **그래도 열기**를 누르면, 이후로는 경고 없이 열립니다.
+
+**Windows** — `TrackSplitter-<버전>-win-x64-portable.exe`
+1. 설치 없이 exe를 바로 실행합니다. USB나 아무 폴더에 두고 써도 됩니다.
+2. 코드 서명 전이라 처음에 SmartScreen 경고가 뜨면 **추가 정보 → 실행**을 누르세요.
 
 ## 단축키
 
 | 동작 | 키 |
 |---|---|
-| 열기 / 내보내기 | ⌘O / ⌘E |
+| 열기 / 내보내기 | ⌘O / ⌘E (Windows: Ctrl+O / Ctrl+E) |
 | 재생·일시 정지 | Space |
 | 1초 / 10초 이동 | ← → / ⇧← ⇧→ |
 | 한 프레임 이동 | , . |
@@ -49,7 +55,7 @@
 | 시작점·끝점 설정 | I O |
 | 시작점·끝점으로 이동 | ⇧I ⇧O |
 | 구간 해제 | X |
-| 인스펙터 보기/가리기 | ⌃⌘S |
+| 인스펙터 보기/가리기 | ⌃⌘S (Windows: Ctrl+Shift+S) |
 
 ## 폴더 구성
 
@@ -61,16 +67,17 @@ desktop/             Electron 셸 (main.js: 창·메뉴·대화상자, preload.j
 .github/workflows/   GitHub Actions에서 macOS 유니버설 빌드
 ```
 
-## 빌드 (macOS에서)
+## 빌드
 
 ```bash
 cd desktop
 npm ci
 npm start            # 개발 모드 실행
-npm run dist:mac     # dist/TrackSplitter-<버전>-mac-universal.dmg / .zip
+npm run dist:mac     # macOS에서: dist/TrackSplitter-<버전>-mac-universal.dmg / .zip
+npm run dist:win     # Windows·Linux에서: dist/TrackSplitter-<버전>-win-x64-portable.exe
 ```
 
-main 브랜치에 푸시하면 Actions가 .dmg/.zip을 빌드해 `desktop/package.json`의 버전(예: v1.1.2)으로 Release를 만듭니다. 새 버전을 내려면 그 버전 번호를 올려서 푸시하세요.
+main 브랜치에 푸시하면 Actions가 .dmg/.zip(macOS)과 .exe(Windows)를 빌드해 `desktop/package.json`의 버전(예: v1.1.2)으로 Release를 만듭니다. 새 버전을 내려면 그 버전 번호를 올려서 푸시하세요.
 
 ## 서명
 

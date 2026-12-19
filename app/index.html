@@ -8,7 +8,7 @@
 :root{
   color-scheme:light dark;
   --accent:#007aff;
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Helvetica Neue",sans-serif;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Segoe UI Variable Text","Segoe UI","Malgun Gothic","Helvetica Neue",sans-serif;
   --win:#ececec; --content:#f6f6f6; --side:#e8e8e8; --side-mac:rgba(232,232,232,.55);
   --label:rgba(0,0,0,.85); --label2:rgba(0,0,0,.5); --label3:rgba(0,0,0,.26);
   --sep:rgba(0,0,0,.1); --group:rgba(255,255,255,.62); --groupline:rgba(0,0,0,.07);
@@ -40,8 +40,9 @@ body.noinsp .main{grid-template-columns:minmax(0,1fr) 0}
 body.noinsp .insp{display:none}
 
 /* ---------- toolbar ---------- */
-.tb{display:flex;align-items:center;gap:6px;padding:0 12px 0 84px;-webkit-app-region:drag;background:var(--win);border-bottom:1px solid var(--sep)}
-html.mac .tb{background:transparent}
+.tb{display:flex;align-items:center;gap:6px;padding:0 12px 0 14px;-webkit-app-region:drag;background:var(--win);border-bottom:1px solid var(--sep)}
+html.mac .tb{background:transparent;padding-left:84px}
+html.win .tb{padding-right:150px}
 .tb .ttl{flex:1;display:flex;flex-direction:column;line-height:1.2;padding-left:6px}
 .tb .ttl b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tb .ttl span{font-size:11px;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -319,7 +320,14 @@ html.mac .insp{background:var(--side-mac)}
 const MB = await import('./mediabunny.min.mjs');
 const $ = s => document.querySelector(s);
 const mac = window.mac || null;
-if (mac?.platform === 'darwin') document.documentElement.classList.add('mac');
+const WIN = !!mac && mac.platform !== 'darwin';
+document.documentElement.classList.add(mac?.platform === 'darwin' ? 'mac' : WIN ? 'win' : 'web');
+const T = s => WIN ? s.replace(/⌃⌘S/g, 'Ctrl+Shift+S').replace(/⌘/g, 'Ctrl+').replace(/⇧/g, 'Shift+').replace(/Finder/g, '탐색기') : s;
+if (WIN) {
+  for (const el of document.querySelectorAll('[title]')) el.title = T(el.title);
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) if (/[⌘⇧]|Finder/.test(n.nodeValue)) n.nodeValue = T(n.nodeValue);
+}
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = (n, w = 2) => String(n).padStart(w, '0');
 const fmtT = s => { if (!isFinite(s)) return '—'; s = Math.max(0, s); const ms = Math.round(s * 1000); const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), x = Math.floor(ms % 60000 / 1000), f = ms % 1000; return (h ? h + ':' + pad(m) : m) + ':' + pad(x) + '.' + pad(f, 3); };
@@ -376,7 +384,7 @@ function getFF() {
     f.on('log', ({message}) => { logs.push(message); if (logs.length > 4000) logs.splice(0, 2000); onLog?.(message); });
     await f.load({coreURL: new URL('./core/ffmpeg-core.js', import.meta.url).href, wasmURL: w});
     await f.createDir('/in');
-    FF = f; ffStat('준비됨 · ⌘O로 파일을 여세요');
+    FF = f; ffStat(T('준비됨 · ⌘O로 파일을 여세요'));
     return f;
   })().catch(e => { ffP = null; ffStat('FFmpeg를 불러오지 못했습니다'); throw e; });
   return ffP;
@@ -789,6 +797,11 @@ const toggleInsp = () => { document.body.classList.toggle('noinsp'); $('#sideTb'
 $('#sideTb').onclick = toggleInsp;
 
 document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && WIN) {
+    const k = {KeyO: openFile, KeyE: startExport, KeyS: e.shiftKey ? toggleInsp : null}[e.code];
+    if (k) { e.preventDefault(); if ($('#shw').hidden) k(); }
+    return;
+  }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.target.matches('input:not([type=radio]):not([type=checkbox]),textarea,select')) return;
   if (!$('#shw').hidden) { if (e.key === 'Escape' || e.key === 'Enter') { const b = !$('#shDone').hidden ? $('#shDone') : null; if (b) { e.preventDefault(); b.click(); } } return; }
@@ -971,7 +984,7 @@ async function startExport() {
       row.querySelector('.pb').hidden = true;
       ic.innerHTML = '<svg style="color:var(--green)"><use href="#i-ok"/></svg>';
       st.textContent = `${fmtSize(d.length)} · ${o.desc}`;
-      if (targets) { const b = document.createElement('button'); b.className = 'ib'; b.title = 'Finder에서 보기'; b.innerHTML = '<svg><use href="#i-mag"/></svg>'; const t = targets[i]; b.onclick = () => mac.reveal(t); row.querySelector('.act').append(b); }
+      if (targets) { const b = document.createElement('button'); b.className = 'ib'; b.title = T('Finder에서 보기'); b.innerHTML = '<svg><use href="#i-mag"/></svg>'; const t = targets[i]; b.onclick = () => mac.reveal(t); row.querySelector('.act').append(b); }
     } catch (e) {
       row.querySelector('.pb').hidden = true;
       ic.innerHTML = '<svg style="color:var(--red)"><use href="#i-err"/></svg>';
