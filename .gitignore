@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 desktop/dist/
 desktop/app/
 web-dist/
