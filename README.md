@@ -1,0 +1,64 @@
+# 트랙 분리기 (Track Splitter) — macOS
+
+영상을 재생하면서 구간을 고르고, 원하는 비디오·오디오 트랙만 골라 하나의 파일이나 트랙별 파일로 저장하는 Mac 앱입니다.
+가능하면 재인코딩 없이 자르고, 필요하면 H.264/AAC 프리셋으로 인코딩합니다. 모든 처리는 Mac 안에서 이루어집니다.
+
+- Intel · Apple Silicon 유니버설 앱, macOS 12 이상
+- 라이트/다크 모드, 시스템 강조 색상, 반투명 사이드바, 메뉴 막대와 단축키
+- macOS 기본 열기·저장·폴더 선택 창, 저장 후 Finder에서 보기, 완료 알림
+
+## 다운로드
+
+[Releases](https://github.com/ifmtplaystore/finevu_editor/releases/latest)에서 `TrackSplitter-<버전>-mac-universal.dmg`를 받으세요.
+
+1. dmg를 열고 **Track Splitter**를 응용 프로그램 폴더로 끌어다 놓습니다.
+2. 처음 실행하면 "확인되지 않은 개발자" 경고가 뜹니다 (Apple Developer ID 서명 전이기 때문).
+3. **시스템 설정 → 개인정보 보호 및 보안**에서 맨 아래 **그래도 열기**를 누르면, 이후로는 경고 없이 열립니다.
+
+## 단축키
+
+| 동작 | 키 |
+|---|---|
+| 열기 / 내보내기 | ⌘O / ⌘E |
+| 재생·일시 정지 | Space |
+| 1초 / 10초 이동 | ← → / ⇧← ⇧→ |
+| 한 프레임 이동 | , . |
+| 이전·다음 키프레임 | [ ] |
+| 시작점·끝점 설정 | I O |
+| 시작점·끝점으로 이동 | ⇧I ⇧O |
+| 구간 해제 | X |
+| 인스펙터 보기/가리기 | ⌃⌘S |
+
+## 폴더 구성
+
+```
+app/                 화면과 처리 로직 (index.html, FFmpeg wasm, Mediabunny)
+assets/              파비콘
+scripts/make-web.mjs app/ → desktop/app/ 복사
+desktop/             Electron 셸 (main.js: 창·메뉴·대화상자, preload.js: 화면에 노출하는 Mac 기능)
+.github/workflows/   GitHub Actions에서 macOS 유니버설 빌드
+```
+
+## 빌드 (macOS에서)
+
+```bash
+cd desktop
+npm ci
+npm start            # 개발 모드 실행
+npm run dist:mac     # dist/TrackSplitter-<버전>-mac-universal.dmg / .zip
+```
+
+GitHub에 올리고 `v1.1.0` 같은 태그를 푸시하면 Actions가 .dmg/.zip을 만들어 Releases에 첨부합니다.
+
+## 서명
+
+서명하지 않은 앱은 Gatekeeper가 막고, Apple Silicon에서는 "손상된 앱"으로 표시될 수 있습니다.
+배포하려면 Apple Developer Program의 Developer ID 인증서로 서명·공증하세요. 저장소 Secrets에 아래 값을 넣으면 워크플로가 자동으로 처리합니다.
+
+- `MAC_CERT_P12_BASE64` — Developer ID Application 인증서(.p12)를 base64로 인코딩한 값
+- `MAC_CERT_PASSWORD` — .p12 비밀번호
+- `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` — 공증용
+
+## 라이선스
+
+FFmpeg 빌드에 GPL 구성 요소(libx264)가 포함되어 이 프로젝트는 GPL-3.0-or-later로 배포합니다. `THIRD_PARTY_NOTICES.md`를 보세요.
