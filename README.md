@@ -48,7 +48,7 @@ npm start            # 개발 모드 실행
 npm run dist:mac     # dist/TrackSplitter-<버전>-mac-universal.dmg / .zip
 ```
 
-GitHub에 올리고 `v1.1.0` 같은 태그를 푸시하면 Actions가 .dmg/.zip을 만들어 Releases에 첨부합니다.
+main 브랜치에 푸시하면 Actions가 .dmg/.zip을 빌드해 `desktop/package.json`의 버전(예: v1.1.2)으로 Release를 만듭니다. 새 버전을 내려면 그 버전 번호를 올려서 푸시하세요.
 
 ## 서명
 
