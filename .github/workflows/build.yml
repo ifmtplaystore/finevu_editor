@@ -3,7 +3,7 @@ name: Build
 on:
   push:
     branches: [main]     # main에 푸시하면 빌드 + desktop/package.json 버전으로 릴리스
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:     # Actions 탭에서 수동 실행
 
 permissions:

@@ -7,6 +7,29 @@
 - 라이트/다크 모드, 시스템 강조 색상, 반투명 사이드바, 메뉴 막대와 단축키
 - macOS 기본 열기·저장·폴더 선택 창, 저장 후 Finder에서 보기, 완료 알림
 
+![트랙 분리기 메인 화면 — 구간 선택](docs/screenshots/main-light.png)
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/main-dark.png" alt="다크 모드 · 인코딩 프리셋 선택"></td>
+<td width="50%"><img src="docs/screenshots/export.png" alt="트랙별 내보내기 완료 시트"></td>
+</tr>
+<tr>
+<td align="center"><sub>다크 모드 · 인코딩 프리셋</sub></td>
+<td align="center"><sub>트랙별 내보내기 완료 · Finder에서 보기</sub></td>
+</tr>
+</table>
+
+## 사용 방법
+
+1. **열기** — 영상을 창에 끌어다 놓거나 ⌘O. 비디오 트랙이 여러 개인 블랙박스 파일(전방·후방)도 트랙별로 인식합니다.
+2. **확인** — 재생하며 보거나, 타임라인 썸네일 위를 끌어 원하는 장면을 찾습니다. 오른쪽 위 메뉴에서 볼 비디오 트랙을 바꿀 수 있습니다.
+3. **구간 선택** — 노란 손잡이를 끌거나 I / O 키로 시작점·끝점을 정합니다. 인스펙터에서 시간을 직접 입력해도 됩니다.
+4. **트랙·출력 선택** — 저장할 트랙을 체크하고, 하나의 파일로 합칠지 트랙별로 나눌지, 원본 그대로 복사할지 인코딩할지 고릅니다.
+5. **내보내기** — ⌘E. 저장 위치(여러 파일이면 폴더)를 고르면 바로 만들어지고, 끝나면 Finder에서 볼 수 있습니다.
+
+<sub>화면의 영상은 FFmpeg로 만든 시험용 샘플입니다.</sub>
+
 ## 다운로드
 
 [Releases](https://github.com/ifmtplaystore/finevu_editor/releases/latest)에서 `TrackSplitter-<버전>-mac-universal.dmg`를 받으세요.
