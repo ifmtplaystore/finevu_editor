@@ -52,7 +52,13 @@ jobs:
       - run: npm ci
       - run: npm run dist:win
       - uses: actions/upload-artifact@v4
-        with: { name: windows, path: desktop/dist/*.exe }
+        with:
+          name: windows
+          path: |
+            desktop/dist/*-x64-portable.exe
+            desktop/dist/*-arm64-portable.exe
+            desktop/dist/*-win-x64.zip
+            desktop/dist/*-win-arm64.zip
 
   release:
     name: Release
@@ -74,7 +80,8 @@ jobs:
             - dmg를 열고 Track Splitter를 응용 프로그램 폴더로 옮기세요.
             - 처음 실행 시 경고가 뜨면 시스템 설정 → 개인정보 보호 및 보안 → "그래도 열기"를 누르세요.
 
-            **Windows** (10/11, x64) — `-win-x64-portable.exe`
-            - 설치 없이 바로 실행합니다. USB나 아무 폴더에 두고 쓰면 됩니다.
+            **Windows** (10/11) — 일반 PC는 `x64`, Snapdragon 등 ARM PC는 `arm64`
+            - `-portable.exe`: 설치 없이 실행하는 파일 하나. 실행할 때마다 압축을 풀어 첫 화면까지 시간이 걸립니다.
+            - `.zip`: 압축을 풀고 폴더 안의 `Track Splitter.exe`를 실행. 바로 뜹니다 (권장).
             - SmartScreen 경고가 뜨면 "추가 정보" → "실행"을 누르세요.
           files: out/*

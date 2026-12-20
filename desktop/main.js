@@ -19,7 +19,7 @@ const MIME = {
 };
 
 let win = null;
-let state = { loaded: false, canPlay: false, canExport: false };
+let state = { loaded: false, canPlay: false, canExport: false, canExportAll: false, files: 0 };
 
 const accentHex = () => {
   try { const c = systemPreferences.getAccentColor?.(); return c ? '#' + c.slice(0, 6) : null; } catch { return null; }
@@ -41,7 +41,8 @@ function buildMenu() {
     { label: '파일', submenu: [
       { label: '열기…', accelerator: 'CmdOrCtrl+O', click: openDialog },
       { type: 'separator' },
-      { label: '내보내기…', accelerator: 'CmdOrCtrl+E', enabled: state.canExport, click: () => send('export') },
+      { label: '이 파일 내보내기…', accelerator: 'CmdOrCtrl+E', enabled: state.canExport, click: () => send('export') },
+      { label: '대기열 모두 내보내기…', accelerator: 'CmdOrCtrl+Shift+E', enabled: state.canExportAll, click: () => send('exportAll') },
       { type: 'separator' },
       { role: 'close', label: '윈도우 닫기' },
     ] },
@@ -59,9 +60,12 @@ function buildMenu() {
       show('시작점 설정', 'I', 'setIn', L), show('끝점 설정', 'O', 'setOut', L), show('구간 해제', 'X', 'clear', L),
       { type: 'separator' },
       show('시작점으로 이동', 'Shift+I', 'goIn', L), show('끝점으로 이동', 'Shift+O', 'goOut', L),
+      { type: 'separator' },
+      show('이전 파일', 'Up', 'prevFile', state.files > 1), show('다음 파일', 'Down', 'nextFile', state.files > 1),
     ] },
     { label: '보기', submenu: [
-      { label: '인스펙터 보기/가리기', accelerator: isMac ? 'Ctrl+Cmd+S' : 'Ctrl+Shift+S', click: () => send('inspector') },
+      { label: '대기열 보기/가리기', accelerator: isMac ? 'Ctrl+Cmd+S' : 'Ctrl+Shift+S', click: () => send('queue') },
+      { label: '인스펙터 보기/가리기', accelerator: isMac ? 'Alt+Cmd+I' : 'Ctrl+Alt+I', click: () => send('inspector') },
       { type: 'separator' },
       { role: 'togglefullscreen', label: '전체 화면으로 전환' },
       ...(app.isPackaged ? [] : [{ type: 'separator' }, { role: 'toggleDevTools' }]),
@@ -78,7 +82,7 @@ const overlay = () => nativeTheme.shouldUseDarkColors
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1280, height: 820, minWidth: 900, minHeight: 600,
+    width: 1440, height: 880, minWidth: 1040, minHeight: 620,
     title: '트랙 분리기', show: false,
     ...(isMac ? {
       titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 20, y: 18 },
@@ -97,7 +101,7 @@ function createWindow() {
 ipcMain.handle('accent', () => accentHex());
 ipcMain.on('represent', (_e, p) => { if (win && p) { win.setRepresentedFilename?.(p); win.setTitle(path.basename(p)); app.addRecentDocument?.(p); } });
 ipcMain.on('menu-state', (_e, s) => {
-  const next = { loaded: !!s.loaded, canPlay: !!s.canPlay, canExport: !!s.canExport };
+  const next = { loaded: !!s.loaded, canPlay: !!s.canPlay, canExport: !!s.canExport, canExportAll: !!s.canExportAll, files: s.files | 0 };
   if (JSON.stringify(next) !== JSON.stringify(state)) { state = next; buildMenu(); }
 });
 const startDir = (dir) => (dir && fs.existsSync(dir) ? dir : app.getPath(isMac ? 'movies' : 'videos'));

@@ -35,9 +35,9 @@ input,select,button{font:inherit;color:inherit}
 
 /* ---------- window layout ---------- */
 .app{display:grid;grid-template-rows:52px minmax(0,1fr);height:100%}
-.main{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0}
-body.noinsp .main{grid-template-columns:minmax(0,1fr) 0}
-body.noinsp .insp{display:none}
+.main{--qw:248px;--iw:300px;display:grid;grid-template-columns:var(--qw) minmax(0,1fr) var(--iw);min-height:0}
+body.noq .main{--qw:0px}body.noq .queue{display:none}
+body.noinsp .main{--iw:0px}body.noinsp .insp{display:none}
 
 /* ---------- toolbar ---------- */
 .tb{display:flex;align-items:center;gap:6px;padding:0 12px 0 14px;-webkit-app-region:drag;background:var(--win);border-bottom:1px solid var(--sep)}
@@ -97,15 +97,20 @@ button:focus-visible,select:focus-visible{outline:3px solid color-mix(in srgb,va
   <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.3 4.3 2.6 17.8A2 2 0 0 0 4.3 20.8h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z" fill="currentColor"/><path d="M12 9v5" stroke="#000" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.2" fill="#000"/></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor"/><path d="m7.8 12.3 2.8 2.8 5.6-5.8" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-err" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor"/><path d="m9 9 6 6m0-6-6 6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="3" y="4.75" width="18" height="14.5" rx="3" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M9 5v14" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.5h2M5 11h2M5 13.5h2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 17.5V6l10-2v11.5" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round"/><circle cx="6.8" cy="17.5" r="2.3" fill="currentColor"/><circle cx="16.8" cy="15.5" r="2.3" fill="currentColor"/></symbol>
   <symbol id="i-mag" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="m15 15 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
 </svg>
 
 <div class="app">
   <header class="tb" id="tb">
+    <button class="ib on" id="qTb" title="대기열 보기/가리기 (⌃⌘S)" aria-label="대기열"><svg><use href="#i-list"/></svg></button>
     <div class="ttl"><b id="tTitle">트랙 분리기</b><span id="tSub">열린 파일 없음</span></div>
     <button class="ib" id="open" title="열기… (⌘O)" aria-label="열기"><svg><use href="#i-folder"/></svg></button>
-    <button class="ib" id="exportTb" title="내보내기… (⌘E)" aria-label="내보내기" disabled><svg><use href="#i-share"/></svg></button>
-    <button class="ib on" id="sideTb" title="인스펙터 보기/가리기 (⌃⌘S)" aria-label="인스펙터"><svg><use href="#i-side"/></svg></button>
+    <button class="ib" id="exportTb" title="이 파일 내보내기… (⌘E)" aria-label="내보내기" disabled><svg><use href="#i-share"/></svg></button>
+    <button class="ib on" id="sideTb" title="인스펙터 보기/가리기 (⌥⌘I)" aria-label="인스펙터"><svg><use href="#i-side"/></svg></button>
   </header>
 
   <div class="main">
@@ -130,6 +135,51 @@ button:focus-visible,select:focus-visible{outline:3px solid color-mix(in srgb,va
 .ctr .ib.play{width:40px;height:34px;color:var(--label)}
 .ctr .ib.play svg{width:22px;height:22px}
 </style>
+<style>
+.queue{display:flex;flex-direction:column;min-height:0;background:var(--side);border-right:1px solid var(--sep)}
+html.mac .queue{background:var(--side-mac)}
+.qhead{display:flex;align-items:center;gap:6px;padding:10px 10px 6px 16px}
+.qhead .qt{flex:1;font-size:11px;font-weight:600;color:var(--label2)}
+.qhead .ib{width:24px;height:22px}.qhead .ib svg{width:15px;height:15px}
+.qmode{padding:0 10px 8px}
+.seg.wide{display:flex}.seg.wide label{flex:1;text-align:center}
+.qlist{flex:1;overflow-y:auto;padding:0 8px 8px}
+.qlist::-webkit-scrollbar{width:8px}.qlist::-webkit-scrollbar-thumb{background:var(--label3);border-radius:4px;border:2px solid transparent;background-clip:content-box}
+.qempty{font-size:11.5px;color:var(--label2);text-align:center;padding:28px 12px;line-height:1.5}
+.qi{position:relative;display:grid;grid-template-columns:56px minmax(0,1fr) 16px;gap:2px 9px;align-items:center;padding:6px 8px;border-radius:7px;margin-bottom:2px}
+.qi:hover{background:var(--hover)}
+.qi.sel{background:var(--accent);color:#fff}
+.qi .th{grid-row:1/3;width:56px;height:32px;border-radius:4px;background:#1c1c1e center/cover no-repeat;display:grid;place-items:center;color:rgba(255,255,255,.5)}
+.qi .th svg{width:16px;height:16px}
+.qi .nm{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qi .sb{grid-column:2/4;font-size:10.5px;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qi.sel .sb{color:rgba(255,255,255,.78)}
+.qi .stt{grid-column:3;grid-row:1;width:16px;height:16px;display:grid;place-items:center}
+.qi .stt svg{width:14px;height:14px}
+.qi .dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.qi.sel .dot{background:#fff}
+.qi .rm{position:absolute;right:4px;top:4px;width:18px;height:18px;border:0;border-radius:50%;background:var(--label3);color:#fff;display:none;place-items:center;padding:0}
+.qi .rm svg{width:10px;height:10px}
+.qi:hover .rm{display:grid}.qi:hover .stt{visibility:hidden}
+body.busy .qi .rm{display:none!important}
+.qi .qpb{grid-column:2/4;height:3px;border-radius:2px;background:var(--sep);overflow:hidden}
+.qi .qpb i{display:block;height:100%;width:0;background:var(--accent)}
+.qi.sel .qpb{background:rgba(255,255,255,.3)}.qi.sel .qpb i{background:#fff}
+.qfoot{padding:10px 10px 12px;border-top:.5px solid var(--sep)}
+.qfoot .btn{width:100%}
+.qfoot small{display:block;text-align:center;font-size:11px;color:var(--label2);margin-top:6px;line-height:1.35}
+.modebar{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--accent) 14%,transparent);font-size:11.5px;line-height:1.4;margin-bottom:4px}
+.modebar b{font-weight:600}
+.lnk{border:0;background:none;color:var(--accent);font-size:11.5px;padding:6px 6px 0;cursor:default}
+.lnk:disabled{opacity:.4}
+</style>
+    <aside class="queue" id="queue" aria-label="대기열">
+      <div class="qhead"><span class="qt" id="qTitle">대기열</span><button class="ib" id="qClear" title="대기열 비우기" hidden><svg><use href="#i-x"/></svg></button><button class="ib" id="qAdd" title="파일 추가… (⌘O)"><svg><use href="#i-plus"/></svg></button></div>
+      <div class="qmode"><div class="seg wide"><label><input type="radio" name="mode" value="each" checked><span>개별 설정</span></label><label><input type="radio" name="mode" value="batch"><span>일괄 설정</span></label></div></div>
+      <div class="qlist" id="qlist"><div class="qempty">영상 파일을 여러 개 끌어다 놓거나<br>+ 버튼으로 추가하세요</div></div>
+      <div class="qfoot"><button class="btn def lg" id="qGo" disabled>모두 내보내기…</button><small id="qHint">파일마다 정한 설정대로 차례로 처리합니다</small></div>
+    </aside>
+
     <section class="content" aria-label="플레이어">
       <div class="viewer" id="viewer">
         <video id="vid" playsinline preload="metadata" hidden></video>
@@ -249,7 +299,8 @@ html.mac .insp{background:var(--side-mac)}
 </style>
     <aside class="insp" id="insp" aria-label="인스펙터">
       <div class="isc">
-        <div class="gh">트랙</div>
+        <div class="modebar" id="modeBar" hidden><span><b>일괄 설정</b> · 대기열의 모든 파일에 같은 조건을 적용합니다. 미리보기는 선택한 파일로 보여 줍니다.</span></div>
+        <div class="gh" id="trkH">트랙</div>
         <div class="grp" id="trkList"><div class="hint">파일을 열면 트랙이 표시됩니다</div></div>
 
         <div class="gh">범위</div>
@@ -269,6 +320,7 @@ html.mac .insp{background:var(--side-mac)}
           <div class="row"><span class="k">인코딩</span><select class="pop" id="enc"></select></div>
           <div class="hint" id="encHint"></div>
         </div>
+        <button class="lnk" id="copyAll" hidden>이 설정을 대기열의 다른 파일에도 적용</button>
         <div id="notes"></div>
 
         <div class="gh" id="outsH">만들 파일</div>
@@ -300,6 +352,9 @@ html.mac .insp{background:var(--side-mac)}
 .sr .pb i{display:block;height:100%;width:0;background:var(--accent);border-radius:2px;transition:width .15s linear}
 .sr .ib{width:24px;height:22px}
 .sr .ib svg{width:15px;height:15px}
+.sg{font-size:11px;font-weight:600;color:var(--label2);margin-top:4px;display:flex;gap:6px;align-items:center}
+.sg .gst{font-weight:400}
+.sheet{width:min(540px,calc(100% - 40px))}
 .spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--label3);border-top-color:var(--label2);animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .sbtns{display:flex;gap:8px;justify-content:flex-end}
@@ -313,7 +368,7 @@ html.mac .insp{background:var(--side-mac)}
     <div class="sbtns"><button class="btn" id="shReveal" hidden>Finder에서 보기</button><button class="btn" id="shCancel">중단</button><button class="btn def" id="shDone" hidden>완료</button></div>
   </div>
 </div>
-<input id="file" type="file" accept="video/*,audio/*,.mkv,.mov,.mp4,.webm,.m4v,.ts,.avi,.divx,.wmv,.asf,.flv,.mpg,.mpeg,.vob,.3gp" hidden>
+<input id="file" type="file" multiple accept="video/*,audio/*,.mkv,.mov,.mp4,.webm,.m4v,.ts,.avi,.divx,.wmv,.asf,.flv,.mpg,.mpeg,.vob,.3gp" hidden>
 
 <script type="module">
 {
@@ -322,16 +377,16 @@ const $ = s => document.querySelector(s);
 const mac = window.mac || null;
 const WIN = !!mac && mac.platform !== 'darwin';
 document.documentElement.classList.add(mac?.platform === 'darwin' ? 'mac' : WIN ? 'win' : 'web');
-const T = s => WIN ? s.replace(/⌃⌘S/g, 'Ctrl+Shift+S').replace(/⌘/g, 'Ctrl+').replace(/⇧/g, 'Shift+').replace(/Finder/g, '탐색기') : s;
+const T = s => WIN ? s.replace(/⌥⌘I/g, 'Ctrl+Alt+I').replace(/⌃⌘S/g, 'Ctrl+Shift+S').replace(/⌘/g, 'Ctrl+').replace(/⇧/g, 'Shift+').replace(/Finder/g, '탐색기') : s;
 if (WIN) {
   for (const el of document.querySelectorAll('[title]')) el.title = T(el.title);
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let n; (n = w.nextNode());) if (/[⌘⇧]|Finder/.test(n.nodeValue)) n.nodeValue = T(n.nodeValue);
+  for (let n; (n = w.nextNode());) if (/[⌘⇧⌥]|Finder/.test(n.nodeValue)) n.nodeValue = T(n.nodeValue);
 }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = (n, w = 2) => String(n).padStart(w, '0');
 const fmtT = s => { if (!isFinite(s)) return '—'; s = Math.max(0, s); const ms = Math.round(s * 1000); const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), x = Math.floor(ms % 60000 / 1000), f = ms % 1000; return (h ? h + ':' + pad(m) : m) + ':' + pad(x) + '.' + pad(f, 3); };
-const fmtShort = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + pad(m) : m) + ':' + pad(x); };
+const fmtShort = s => { if (!isFinite(s)) return '—'; s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + pad(m) : m) + ':' + pad(x); };
 const tagT = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + 'h' + pad(m) + 'm' : m + 'm') + pad(x) + 's'; };
 const fmtSize = b => b < 1e6 ? (b / 1e3).toFixed(0) + ' KB' : b < 1e9 ? (b / 1e6).toFixed(1) + ' MB' : (b / 1e9).toFixed(2) + ' GB';
 const parseT = v => { v = String(v).trim().replace(',', '.'); if (!v) return NaN; const p = v.split(':').map(Number); if (p.some(x => isNaN(x))) return NaN; return p.reduce((a, x) => a * 60 + x, 0); };
@@ -342,26 +397,35 @@ const MP4A = new Set(['aac','mp3','ac3','eac3','alac','opus','flac','mp2']);
 const STRICT = new Set(['opus','flac']);
 const X264 = (preset, crf) => ['-c:v','libx264','-preset',preset,'-crf',String(crf),'-pix_fmt','yuv420p'];
 const PRESETS = {
-  copy: {label:'원본 그대로', desc:'재인코딩 없이 복사합니다. 빠르고 화질 손실이 없으며, 시작점은 키프레임에 맞춰집니다.'},
-  hq: {label:'고화질 (H.264)', desc:'원본 해상도 · CRF 18 · AAC 256 kbps. 프레임 단위로 정확히 자릅니다.', v:X264('veryfast', 18), ab:'256k'},
-  std: {label:'표준 (H.264)', desc:'원본 해상도 · CRF 23 · AAC 192 kbps. 프레임 단위로 정확히 자릅니다.', v:X264('veryfast', 23), ab:'192k'},
-  small: {label:'작은 용량 (720p)', desc:'최대 720p · CRF 28 · AAC 128 kbps.', v:X264('veryfast', 28), ab:'128k', scale:true},
-  fast: {label:'빠른 인코딩', desc:'원본 해상도 · ultrafast. 빠르지만 파일이 커집니다.', v:X264('ultrafast', 22), ab:'192k'},
+  copy: {label:'원본 그대로', short:'원본', desc:'재인코딩 없이 복사합니다. 빠르고 화질 손실이 없으며, 시작점은 키프레임에 맞춰집니다.'},
+  hq: {label:'고화질 (H.264)', short:'고화질', desc:'원본 해상도 · CRF 18 · AAC 256 kbps. 프레임 단위로 정확히 자릅니다.', v:X264('veryfast', 18), ab:'256k'},
+  std: {label:'표준 (H.264)', short:'표준', desc:'원본 해상도 · CRF 23 · AAC 192 kbps. 프레임 단위로 정확히 자릅니다.', v:X264('veryfast', 23), ab:'192k'},
+  small: {label:'작은 용량 (720p)', short:'720p', desc:'최대 720p · CRF 28 · AAC 128 kbps.', v:X264('veryfast', 28), ab:'128k', scale:true},
+  fast: {label:'빠른 인코딩', short:'빠른', desc:'원본 해상도 · ultrafast. 빠르지만 파일이 커집니다.', v:X264('ultrafast', 22), ab:'192k'},
 };
 $('#enc').innerHTML = Object.entries(PRESETS).map(([k, p]) => `<option value="${k}">${p.label}</option>`).join('');
 
 const vid = $('#vid'), fcv = $('#fcv'), fimg = $('#fimg'), trk = $('#trk');
-const S = {file:null, path:'', gen:0, dur:0, fps:30, streams:[], kfs:null, thumbs:[], kfsBy:{}, thumbsBy:{}, mbFrameBy:{}, native:false, origNative:false, hasVideo:false, aspect:16/9, inT:0, outT:0, cur:0, mbFrame:null, rangePlay:false, exporting:false, pv:0, proxied:false};
-const src = () => '/in/' + S.file.name;
-const base = () => S.file.name.replace(/\.[^.]+$/, '');
-const loaded = () => !!S.streams.length;
 
-/* accent colour from macOS */
+/* ================= state =================
+   items: 대기열의 파일들. 각 파일은 분석 결과·썸네일·자기 편집 설정(cfg)을 가진다.
+   S: 지금 편집기에 열린 파일. B: 일괄 설정. */
+const newCfg = () => ({on:{}, rng:'all', inT:0, outT:null, out:'each', enc:'copy'});
+const EMPTY = {id:0, name:'', streams:[], dur:0, fps:30, aspect:16/9, kfsBy:{}, thumbsBy:{}, mbFrameBy:{}, cfg:newCfg(), cur:0, pv:0, hasVideo:false, native:false, state:'none'};
+let items = [], S = EMPTY, nextId = 1, mode = 'each';
+const B = newCfg();
+const G = {gen:0, exporting:false, rangePlay:false};
+const A = () => mode === 'batch' ? B : S.cfg;          // 지금 편집 중인 설정
+const key = s => s.kind[0] + s.ti;
+const isOn = (c, k) => c.on[k] !== false;
+const loaded = () => S.streams.length > 0;
+const base = it => it.name.replace(/\.[^.]+$/, '');
+const kfs = () => S.kfsBy[S.pv] || null;
+const thumbs = () => S.thumbsBy[S.pv] || [];
+
 const setAccent = c => { if (c) document.documentElement.style.setProperty('--accent', c); };
 mac?.accent?.().then(setAccent).catch(() => {});
 mac?.onAccent?.(setAccent);
-
-/* buttons shouldn't steal keyboard focus (like AppKit) */
 document.addEventListener('mousedown', e => { if (e.target.closest('button,.seg label')) e.preventDefault(); });
 
 /* ================= FFmpeg ================= */
@@ -389,31 +453,22 @@ function getFF() {
   })().catch(e => { ffP = null; ffStat('FFmpeg를 불러오지 못했습니다'); throw e; });
   return ffP;
 }
-function queue(fn) { const job = lock.then(async () => { const f = await getFF(); if (mounted !== S.file) { if (mounted) { try { await f.unmount('/in'); } catch {} } await f.mount('WORKERFS', {files:[S.file]}, '/in'); mounted = S.file; } return fn(f); }); lock = job.catch(() => {}); return job; }
-function ffRun(args, {dur = 0, prog} = {}) {
-  return queue(async f => {
+function queue(file, fn) { const job = lock.then(async () => { const f = await getFF(); if (mounted !== file) { if (mounted) { try { await f.unmount('/in'); } catch {} } await f.mount('WORKERFS', {files:[file]}, '/in'); mounted = file; } return fn(f); }); lock = job.catch(() => {}); return job; }
+function ffRun(it, args, {dur = 0, prog} = {}) {
+  return queue(it.file, async f => {
     logs = [];
     onLog = prog && dur > 0 ? m => { const t = m.match(/time=(\d+):(\d+):([\d.]+)/); if (t) prog(Math.min(1, (+t[1] * 3600 + +t[2] * 60 + +t[3]) / dur)); } : null;
     try { const code = await f.exec(args); return {code, log: logs.join('\n')}; } finally { onLog = null; }
   });
 }
-function ffRead(names) { return queue(async f => { const out = []; for (const n of names) { try { out.push(await f.readFile(n)); await f.deleteFile(n); } catch { out.push(null); } } return out; }); }
+function ffRead(it, names) { return queue(it.file, async f => { const out = []; for (const n of names) { try { out.push(await f.readFile(n)); await f.deleteFile(n); } catch { out.push(null); } } return out; }); }
 function ffCancel() { try { FF?.terminate(); } catch {} FF = null; ffP = null; mounted = null; lock = Promise.resolve(); getFF().catch(() => {}); }
 const lastErr = log => (log.split('\n').filter(l => /error|invalid|not supported|could not|unable|no such/i.test(l)).pop() || '알 수 없는 오류').trim().slice(0, 200);
+const srcOf = it => '/in/' + it.file.name;
 getFF().catch(() => {});
 
-/* ================= Loading ================= */
-function tryNative(url) {
-  return new Promise(res => {
-    let done = false; const fin = ok => { if (!done) { done = true; res(ok); } };
-    vid.onloadedmetadata = () => fin(true); vid.onerror = () => fin(false);
-    setTimeout(() => fin(false), 6000);
-    vid.src = url;
-  });
-}
-
-async function probe() {
-  const {log} = await ffRun(['-hide_banner', '-i', src()]);
+/* ================= adding & probing files ================= */
+function parseProbe(log) {
   const d = log.match(/Duration: (\d+):(\d+):([\d.]+)/);
   const dur = d ? +d[1] * 3600 + +d[2] * 60 + +d[3] : NaN;
   const streams = []; let vi = 0, ai = 0, fps = 0, aspect = 0;
@@ -425,13 +480,13 @@ async function probe() {
       const r = rest.match(/, (\d{2,5})x(\d{2,5})/), dar = rest.match(/DAR (\d+):(\d+)/), f = rest.match(/([\d.]+) fps/) || rest.match(/([\d.]+) tbr/);
       if (!fps && f) fps = +f[1];
       if (!aspect && r) aspect = dar ? dar[1] / dar[2] : r[1] / r[2];
-      streams.push({kind:'video', ti, codec, info: r ? `${r[1]}×${r[2]}${f ? ' · ' + (+f[1]).toFixed(+f[1] % 1 ? 2 : 0) + ' fps' : ''}` : '', lang:'', on:true});
+      streams.push({kind:'video', ti, codec, res: r ? `${r[1]}×${r[2]}` : '', info: r ? `${r[1]}×${r[2]}${f ? ' · ' + (+f[1]).toFixed(+f[1] % 1 ? 2 : 0) + ' fps' : ''}` : '', lang:''});
     } else {
       const ti = ai++;
       const hz = rest.match(/(\d+) Hz, ([^,]+)/);
       const ch = hz ? ({mono:'모노', stereo:'스테레오', '5.1':'5.1채널', '5.1(side)':'5.1채널', '7.1':'7.1채널'}[hz[2].trim()] || hz[2].trim()) : '';
       const br = rest.match(/(\d+) kb\/s/);
-      streams.push({kind:'audio', ti, codec, info: hz ? `${ch} · ${(hz[1] / 1000).toFixed(1)} kHz${br ? ' · ' + br[1] + ' kbps' : ''}` : '', lang: lang && lang !== 'und' ? lang : '', on:true});
+      streams.push({kind:'audio', ti, codec, info: hz ? `${ch} · ${(hz[1] / 1000).toFixed(1)} kHz${br ? ' · ' + br[1] + ' kbps' : ''}` : '', lang: lang && lang !== 'und' ? lang : ''});
     }
   }
   const nv = streams.filter(s => s.kind === 'video').length, na = streams.length - nv;
@@ -439,193 +494,298 @@ async function probe() {
   return {dur, streams, fps: fps > 0 && fps < 500 ? fps : 30, aspect: aspect || 16 / 9};
 }
 
-function resetUI() {
-  Object.values(S.thumbsBy).flat().forEach(t => URL.revokeObjectURL(t.url));
-  Object.assign(S, {dur:0, streams:[], kfs:null, thumbs:[], kfsBy:{}, thumbsBy:{}, mbFrameBy:{}, native:false, origNative:false, hasVideo:false, inT:0, outT:0, cur:0, mbFrame:null, rangePlay:false, pv:0, proxied:false});
+let probeChain = Promise.resolve();
+function addFiles(files) {
+  files = [...files].filter(f => f && f.size > 0);
+  if (!files.length || G.exporting) return;
+  const added = [];
+  for (const f of files) {
+    if (items.some(it => it.file.name === f.name && it.file.size === f.size && it.file.lastModified === f.lastModified)) continue;
+    const it = {...structuredClone({kfsBy:{}, thumbsBy:{}, mbFrameBy:{}}), id: nextId++, file: f, name: f.name, size: f.size, path: mac?.pathFor?.(f) || '',
+      ext: (f.name.match(/\.([^.]+)$/)?.[1] || '').toUpperCase(), state:'probing', msg:'', streams:[], dur:0, fps:30, aspect:16/9, hasVideo:false,
+      cfg: newCfg(), cur:0, pv:0, native:null, proxied:false, url:null, proxyUrl:null, icon:null, analyzed:false, outs:0};
+    it.probeP = new Promise(res => { probeChain = probeChain.then(() => probeItem(it)).finally(res); });
+    items.push(it); added.push(it);
+  }
+  if (items.length > 1 && document.body.classList.contains('noq')) toggleQueue();
+  renderQueue(); updateExport();
+  if (added.length && S === EMPTY) selectItem(added[0]);
+  else if (added.length === 1 && items.length === 1) selectItem(added[0]);
+}
+async function probeItem(it) {
+  if (!items.includes(it)) return;
+  try {
+    const {log} = await ffRun(it, ['-hide_banner', '-i', srcOf(it)]);
+    const p = parseProbe(log);
+    if (!p.streams.length) throw new Error('비디오·오디오 트랙이 없습니다');
+    Object.assign(it, p, {hasVideo: p.streams.some(s => s.kind === 'video'), state:'ready'});
+    if (!isFinite(it.dur) || it.dur <= 0) it.dur = 0;
+  } catch (e) { it.state = 'bad'; it.msg = e?.message?.length < 60 ? e.message : '열 수 없는 파일입니다'; }
+  renderQueue(); updateExport();
+  if (it.state === 'ready' && it.hasVideo) {   // 목록용 작은 썸네일
+    try {
+      const r = await ffRun(it, ['-hide_banner', '-y', '-ss', Math.min(1, it.dur / 3).toFixed(2), '-i', srcOf(it), '-map', '0:v:0', '-frames:v', '1', '-vf', 'scale=-2:72', '-q:v', '6', `icon${it.id}.jpg`]);
+      if (r.code === 0) { const [d] = await ffRead(it, [`icon${it.id}.jpg`]); if (d?.length) { it.icon = URL.createObjectURL(new Blob([d], {type:'image/jpeg'})); renderQueue(); } }
+    } catch {}
+  }
+}
+function removeItem(it) {
+  if (G.exporting) return;
+  const i = items.indexOf(it); if (i < 0) return;
+  items.splice(i, 1);
+  for (const u of [it.url, it.proxyUrl, it.icon, ...Object.values(it.thumbsBy).flat().map(t => t.url)]) if (u) URL.revokeObjectURL(u);
+  if (S === it) { const nx = items[i] || items[i - 1]; S = EMPTY; if (nx) selectItem(nx); else showEmpty(); }
+  renderQueue(); updateExport();
+}
+
+/* ================= queue list ================= */
+const stIcon = it => it.state === 'running' ? '<span class="spin"></span>' : it.state === 'done' ? '<svg style="color:var(--green)"><use href="#i-ok"/></svg>' : (it.state === 'error' || it.state === 'bad') ? '<svg style="color:var(--red)"><use href="#i-err"/></svg>' : it.state === 'probing' ? '<span class="spin"></span>' : edited(it) && mode === 'each' ? '<span class="dot" title="설정을 바꿈"></span>' : '';
+function edited(it) { const c = it.cfg, d = newCfg(); return c.rng !== d.rng || c.out !== d.out || c.enc !== d.enc || Object.values(c.on).some(v => v === false); }
+function cfgSummary(it, c) {
+  const on = it.streams.filter(s => isOn(c, key(s)));
+  const parts = [];
+  if (c.rng === 'sel') { const [a, b] = rangeOf(it, c); parts.push(`${fmtShort(a)}–${fmtShort(b)}`); }
+  parts.push(on.length === it.streams.length ? `트랙 ${on.length}` : `트랙 ${on.length}/${it.streams.length}`);
+  parts.push(PRESETS[c.enc].short);
+  if (on.length > 1) parts.push(c.out === 'one' ? '하나로' : '트랙별');
+  return parts.join(' · ');
+}
+function rowSub(it) {
+  if (it.state === 'probing') return '분석 중…';
+  if (it.state === 'bad') return it.msg || '열 수 없는 파일';
+  if (it.state === 'error') return '실패 · ' + it.msg;
+  if (it.state === 'done') return `완료 · 파일 ${it.outs}개 저장`;
+  if (it.state === 'skip') return '건너뜀 · ' + it.msg;
+  if (it.state === 'running') return it.msg || '처리 중…';
+  return `${fmtShort(it.dur)} · ${mode === 'batch' ? cfgSummary(it, B) : cfgSummary(it, it.cfg)}`;
+}
+function renderQueue() {
+  const L = $('#qlist');
+  document.body.classList.toggle('busy', G.exporting);
+  $('#qTitle').textContent = items.length ? `대기열 · 파일 ${items.length}개` : '대기열';
+  $('#qClear').hidden = !items.length || G.exporting;
+  if (!items.length) { L.innerHTML = '<div class="qempty">영상 파일을 여러 개 끌어다 놓거나<br>+ 버튼으로 추가하세요</div>'; return; }
+  L.innerHTML = items.map(it => `<div class="qi${it === S ? ' sel' : ''}" data-id="${it.id}" title="${esc(it.name)}">
+    <span class="th"${it.icon ? ` style="background-image:url('${esc(it.icon)}')"` : ''}>${it.icon ? '' : it.state === 'ready' && !it.hasVideo ? '<svg><use href="#i-note"/></svg>' : '<svg><use href="#i-film"/></svg>'}</span>
+    <span class="nm">${esc(it.name)}</span><span class="stt">${stIcon(it)}</span>
+    <span class="sb">${esc(rowSub(it))}</span>
+    ${it.state === 'running' ? `<span class="qpb"><i style="width:${(it.prog || 0) * 100}%"></i></span>` : ''}
+    <button class="rm" title="대기열에서 빼기" data-rm="${it.id}"><svg><use href="#i-x"/></svg></button></div>`).join('');
+}
+$('#qlist').addEventListener('click', e => {
+  const rm = e.target.closest('[data-rm]'); if (rm) { removeItem(items.find(i => i.id === +rm.dataset.rm)); return; }
+  const row = e.target.closest('.qi'); if (row && !G.exporting) selectItem(items.find(i => i.id === +row.dataset.id));
+});
+$('#qClear').onclick = () => { if (G.exporting) return; for (const it of [...items]) removeItem(it); };
+function setRowProgress(it) { const r = $(`.qi[data-id="${it.id}"]`); if (!r) return; const sb = r.querySelector('.sb'); if (sb) sb.textContent = rowSub(it); const b = r.querySelector('.qpb i'); if (b) b.style.width = (it.prog || 0) * 100 + '%'; }
+
+/* ================= selecting a file into the editor ================= */
+function tryNative(url) {
+  return new Promise(res => {
+    let done = false; const fin = ok => { if (!done) { done = true; res(ok); } };
+    vid.onloadedmetadata = () => fin(true); vid.onerror = () => fin(false);
+    setTimeout(() => fin(false), 6000);
+    vid.src = url;
+  });
+}
+function showEmpty() {
+  S = EMPTY; G.gen++;
   vid.pause(); vid.removeAttribute('src'); vid.load();
   vid.hidden = fcv.hidden = fimg.hidden = true;
-  $('#hud').hidden = true; $('#vbusy').hidden = true; $('#proxy').hidden = false; $('#pvSel').hidden = true;
-  $('#strip').innerHTML = ''; $('#kfst').textContent = '';
-  $('#trkList').innerHTML = '<div class="hint">트랙 분석 중…</div>';
-  document.querySelector('input[name=rng][value=all]').checked = true;
-}
-
-async function load(f) {
-  if (!f || S.exporting) return;
-  const gen = ++S.gen; S.file = f;
-  S.path = mac?.pathFor?.(f) || '';
-  resetUI();
-  $('#empty').hidden = true;
-  $('#tTitle').textContent = f.name;
-  $('#tSub').textContent = `${(f.name.match(/\.([^.]+)$/)?.[1] || '').toUpperCase()} · ${fmtSize(f.size)} · 분석 중…`;
-  if (S.path) mac.represent?.(S.path);
-  $('#vbusy').hidden = false; $('#vbusy').textContent = FF ? '여는 중…' : 'FFmpeg 준비 중…';
-  if (vid.dataset.orig) URL.revokeObjectURL(vid.dataset.orig);
-  if (vid.dataset.url && vid.dataset.url !== vid.dataset.orig) URL.revokeObjectURL(vid.dataset.url);
-  vid.dataset.url = vid.dataset.orig = URL.createObjectURL(f);
-  const nativeP = tryNative(vid.dataset.url);
-  let info;
-  try { info = await probe(); } catch { if (gen === S.gen) fail('이 파일을 분석하지 못했습니다'); return; }
-  if (gen !== S.gen) return;
-  if (!info.streams.length) { fail('비디오나 오디오 트랙이 없는 파일입니다'); return; }
-  const native = await nativeP;
-  if (gen !== S.gen) return;
-  Object.assign(S, {streams: info.streams, fps: info.fps, aspect: info.aspect, hasVideo: info.streams.some(s => s.kind === 'video')});
-  S.dur = isFinite(info.dur) && info.dur > 0 ? info.dur : (isFinite(vid.duration) ? vid.duration : 0);
-  S.native = S.origNative = native && (!S.hasVideo || vid.videoWidth > 0);
-  S.outT = S.dur;
-  const vs = S.streams.filter(s => s.kind === 'video'), as = S.streams.length - vs.length;
-  $('#tSub').textContent = [(f.name.match(/\.([^.]+)$/)?.[1] || '').toUpperCase(), fmtShort(S.dur), vs[0]?.info.split(' · ')[0], fmtSize(f.size), `트랙 ${S.streams.length}개`].filter(Boolean).join(' · ');
-  $('#tDur').textContent = fmtT(S.dur);
-  $('#vbusy').hidden = true;
-  $('#strip').classList.toggle('audio', !S.hasVideo);
-  if (S.native) { vid.hidden = false; if (!S.hasVideo) { $('#vbusy').hidden = false; $('#vbusy').textContent = '오디오 파일'; } }
-  else {
-    vid.removeAttribute('src'); vid.load(); vid.hidden = true;
-    $('#hudT').textContent = S.hasVideo ? '이 형식은 바로 재생되지 않아 정지 화면으로 보여드려요.' : '이 오디오 형식은 바로 재생되지 않아요.';
-    $('#hud').hidden = false;
-  }
-  if (vs.length > 1) { $('#pvSel').innerHTML = vs.map(s => `<option value="${s.ti}">비디오 ${s.n} 보기</option>`).join(''); $('#pvSel').hidden = false; }
-  useTrack(); renderTracks(); ruler(); paint(); updateExport();
-  if (!S.native && remuxable() && f.size < 1.5e9) buildPreview(true); else showFrame(0);
-  analyze(gen);
-}
-
-function fail(msg) {
-  S.streams = []; resetUI(); $('#trkList').innerHTML = '<div class="hint">파일을 열면 트랙이 표시됩니다</div>';
-  $('#empty').hidden = false; $('#emptyT').textContent = msg; $('#emptyP').textContent = '다른 파일을 끌어다 놓거나 여세요';
+  $('#hud').hidden = $('#vbusy').hidden = true; $('#pvSel').hidden = true; $('#empty').hidden = false;
+  $('#emptyT').textContent = '영상을 여기로 끌어다 놓으세요'; $('#emptyP').textContent = '여러 개를 한꺼번에 놓으면 대기열에 추가됩니다';
   $('#tTitle').textContent = '트랙 분리기'; $('#tSub').textContent = '열린 파일 없음';
-  paint(); updateExport();
+  $('#strip').innerHTML = ''; $('#kfst').textContent = '';
+  renderInspector(); ruler(); drawKf(); paint(); updateExport();
+}
+async function selectItem(it) {
+  if (!it || G.exporting) return;
+  if (S === it && loaded()) return;
+  const gen = ++G.gen;
+  if (S !== EMPTY && !vid.paused) vid.pause();
+  if (S !== EMPTY) S.cur = S.cur || 0;
+  S = it; G.rangePlay = false;
+  renderQueue();
+  $('#empty').hidden = true; vid.hidden = fcv.hidden = fimg.hidden = true; $('#hud').hidden = true; $('#pvSel').hidden = true;
+  $('#strip').innerHTML = ''; $('#kfst').textContent = '';
+  $('#tTitle').textContent = it.name;
+  $('#tSub').textContent = `${it.ext} · ${fmtSize(it.size)} · 분석 중…`;
+  $('#vbusy').hidden = false; $('#vbusy').textContent = FF ? '여는 중…' : 'FFmpeg 준비 중…';
+  renderInspector(); paint();
+  await it.probeP;
+  if (gen !== G.gen) return;
+  if (it.state === 'bad') {
+    $('#vbusy').hidden = true; $('#empty').hidden = false; $('#emptyT').textContent = it.msg || '이 파일을 열 수 없습니다'; $('#emptyP').textContent = '대기열에서 빼거나 다른 파일을 고르세요';
+    $('#tSub').textContent = `${it.ext} · ${fmtSize(it.size)} · 열 수 없음`; renderInspector(); paint(); updateExport(); return;
+  }
+  if (it.path) mac?.represent?.(it.path);
+  const vs = it.streams.filter(s => s.kind === 'video');
+  $('#tSub').textContent = [it.ext, fmtShort(it.dur), vs[0]?.res, fmtSize(it.size), `트랙 ${it.streams.length}개`].filter(Boolean).join(' · ');
+  $('#tDur').textContent = fmtT(it.dur);
+  $('#strip').classList.toggle('audio', !it.hasVideo);
+  if (vs.length > 1) { $('#pvSel').innerHTML = vs.map(s => `<option value="${s.ti}"${s.ti === it.pv ? ' selected' : ''}>비디오 ${s.n} 보기</option>`).join(''); $('#pvSel').hidden = false; }
+  renderInspector(); ruler(); drawStrip(); drawKf(); paint(); updateExport();
+  // player
+  if (!it.url) it.url = URL.createObjectURL(it.file);
+  if (it.native === null) { const ok = await tryNative(it.url); if (gen !== G.gen) return; it.native = it.origNative = ok && (!it.hasVideo || vid.videoWidth > 0); }
+  const useUrl = it.proxied && it.proxyUrl ? it.proxyUrl : it.origNative && it.pv === 0 ? it.url : null;
+  $('#vbusy').hidden = true;
+  if (useUrl) {
+    if (vid.src !== useUrl) await tryNative(useUrl);
+    if (gen !== G.gen) return;
+    it.native = true; vid.hidden = false; vid.currentTime = it.cur || 0;
+    if (!it.hasVideo) { $('#vbusy').hidden = false; $('#vbusy').textContent = '오디오 파일'; }
+  } else {
+    it.native = false; vid.removeAttribute('src'); vid.load();
+    $('#hudT').textContent = it.hasVideo ? '이 형식은 바로 재생되지 않아 정지 화면으로 보여드려요.' : '이 오디오 형식은 바로 재생되지 않아요.';
+    $('#proxy').hidden = false; $('#hud').hidden = false;
+    if (remuxable() && it.size < 1.5e9) buildPreview(true); else showFrame(it.cur || 0);
+  }
+  paint();
+  if (!it.analyzed) analyze(it, gen);
+  else anaSt(anaDone(it));
 }
 
-/* ================= Keyframes + thumbnails ================= */
+/* ================= keyframes + thumbnails (선택된 파일) ================= */
 const canvasURL = async c => { const b = c.convertToBlob ? await c.convertToBlob({type:'image/jpeg', quality:.72}) : await new Promise(r => c.toBlob(r, 'image/jpeg', .72)); return b ? URL.createObjectURL(b) : null; };
 const anaSt = s => { $('#ana').textContent = s; };
-
-const thumbsFor = ti => (S.thumbsBy[ti] ||= []);
-const vLabel = ti => S.streams.filter(s => s.kind === 'video').length > 1 ? ` (비디오 ${ti + 1})` : '';
-async function analyze(gen) {
-  if (!S.hasVideo) { anaSt('오디오 전용 파일'); return; }
-  const vids = S.streams.filter(s => s.kind === 'video');
-  let mbTracks = [];
-  try { const inp = new MB.Input({source: new MB.BlobSource(S.file), formats: MB.ALL_FORMATS}); mbTracks = await inp.getVideoTracks(); } catch {}
-  if (gen !== S.gen) return;
+const vLabel = (it, ti) => it.streams.filter(s => s.kind === 'video').length > 1 ? ` (비디오 ${ti + 1})` : '';
+const anaDone = it => !it.hasVideo ? '오디오 전용 파일' : it.kfsBy[it.pv] ? `키프레임 ${it.kfsBy[it.pv].length.toLocaleString()}개 · ${it.fps.toFixed(it.fps % 1 ? 2 : 0)} fps${it.streams.filter(s => s.kind === 'video').length > 1 ? ' · 비디오 트랙별 썸네일 준비됨' : ''}` : '준비';
+async function mbVideoTracks(it) { try { const inp = new MB.Input({source: new MB.BlobSource(it.file), formats: MB.ALL_FORMATS}); return await inp.getVideoTracks(); } catch { return []; } }
+async function analyze(it, gen) {
+  if (!it.hasVideo) { anaSt('오디오 전용 파일'); it.analyzed = true; return; }
+  for (const u of Object.values(it.thumbsBy).flat()) URL.revokeObjectURL(u.url);
+  it.thumbsBy = {};
+  const vids = it.streams.filter(s => s.kind === 'video');
+  const mbTracks = await mbVideoTracks(it);
+  if (gen !== G.gen) return;
   const left = vids.map(v => v.ti);
   while (left.length) {
-    const ti = left.includes(S.pv) ? S.pv : left[0];   // 지금 보고 있는 트랙부터
+    const ti = left.includes(it.pv) ? it.pv : left[0];
     left.splice(left.indexOf(ti), 1);
     const vt = mbTracks.length === vids.length ? mbTracks[vids.findIndex(v => v.ti === ti)] : (ti === vids[0].ti ? mbTracks[0] : null);
-    await analyzeTrack(gen, ti, vt);
-    if (gen !== S.gen) return;
+    await analyzeTrack(it, gen, ti, vt);
+    if (gen !== G.gen) return;
   }
-  const k = S.kfsBy[S.pv];
-  anaSt(k ? `키프레임 ${k.length.toLocaleString()}개 · ${S.fps.toFixed(S.fps % 1 ? 2 : 0)} fps${vids.length > 1 ? ` · 비디오 ${vids.length}개 썸네일 준비됨` : ''}` : '준비');
+  it.analyzed = true;
+  anaSt(anaDone(it));
 }
-
-async function analyzeTrack(gen, ti, vt) {
-  let thumbsDone = false;
-  anaSt('키프레임 분석 중' + vLabel(ti) + '…');
+async function mbKeyframes(vt, gen) {
+  const sink = new MB.EncodedPacketSink(vt), k = [];
+  let p = await sink.getFirstKeyPacket({metadataOnly:true});
+  while (p && k.length < 200000) { k.push(p.timestamp); p = await sink.getNextKeyPacket(p, {metadataOnly:true}); if (gen != null && k.length % 500 === 0 && gen !== G.gen) return null; }
+  return k;
+}
+async function analyzeTrack(it, gen, ti, vt) {
+  let done = false;
+  anaSt('키프레임 분석 중' + vLabel(it, ti) + '…');
   try {
     if (vt) {
-      const sink = new MB.EncodedPacketSink(vt), k = [];
-      let p = await sink.getFirstKeyPacket({metadataOnly:true});
-      while (p && k.length < 200000) { k.push(p.timestamp); p = await sink.getNextKeyPacket(p, {metadataOnly:true}); if (k.length % 500 === 0 && gen !== S.gen) return; }
-      if (gen !== S.gen) return;
-      if (k.length) setKfs(ti, k);
+      const k = await mbKeyframes(vt, gen);
+      if (gen !== G.gen) return;
+      if (k?.length) setKfs(it, ti, k);
       if (await vt.canDecode()) {
-        const asp = vt.displayWidth && vt.displayHeight ? vt.displayWidth / vt.displayHeight : S.aspect;
+        const asp = vt.displayWidth && vt.displayHeight ? vt.displayWidth / vt.displayHeight : it.aspect;
         const th = 96, tw = Math.round(th * asp / 2) * 2;
         const fw = Math.min(1280, vt.displayWidth || 1280), fh = Math.round(fw / asp / 2) * 2;
-        S.mbFrameBy[ti] = new MB.CanvasSink(vt, {width: fw, height: fh, fit:'contain'});
-        if (!S.native && ti === S.pv) showFrame(S.cur);
-        const N = 48, times = Array.from({length:N}, (_, i) => (i + .5) / N * S.dur);
+        it.mbFrameBy[ti] = new MB.CanvasSink(vt, {width: fw, height: fh, fit:'contain'});
+        if (S === it && !it.native && ti === it.pv) showFrame(it.cur);
+        const N = 48, times = Array.from({length:N}, (_, i) => (i + .5) / N * it.dur);
         const cs = new MB.CanvasSink(vt, {width: tw, height: th, fit:'cover'});
-        const arr = thumbsFor(ti);
+        const arr = (it.thumbsBy[ti] ||= []);
         let i = 0;
         for await (const wc of cs.canvasesAtTimestamps(times)) {
-          if (gen !== S.gen) return;
+          if (gen !== G.gen) return;
           if (wc) { const url = await canvasURL(wc.canvas); if (url) arr.push({t: times[i], url}); }
-          i++; anaSt(`썸네일 만드는 중${vLabel(ti)} ${Math.round(i / N * 100)}%`);
-          if (ti === S.pv && (i % 6 === 0 || i === N)) drawStrip();
+          i++; anaSt(`썸네일 만드는 중${vLabel(it, ti)} ${Math.round(i / N * 100)}%`);
+          if (ti === it.pv && (i % 6 === 0 || i === N)) drawStrip();
         }
-        thumbsDone = arr.length > 0;
+        done = arr.length > 0;
       }
     }
   } catch {}
-  if (gen !== S.gen) return;
-  if (!thumbsDone) await ffAnalyze(gen, ti);
+  if (gen !== G.gen) return;
+  if (!done) await ffAnalyze(it, gen, ti);
 }
-
-async function ffAnalyze(gen, ti) {
-  const step = Math.max(.5, S.dur / 48).toFixed(3);
+async function ffAnalyze(it, gen, ti) {
+  const step = Math.max(.5, it.dur / 48).toFixed(3);
   let r;
   try {
-    r = await ffRun(['-hide_banner', '-y', '-skip_frame', 'nokey', '-i', src(), '-map', `0:v:${ti}`, '-an', '-sn', '-dn',
-      '-vf', `showinfo,select='isnan(prev_selected_t)+gte(t-prev_selected_t,${step})',showinfo,scale=-2:96`, '-vsync', '0', '-q:v', '5', `th${ti}_%04d.jpg`],
-      {dur: S.dur, prog: p => { if (gen === S.gen) anaSt(`키프레임·썸네일 분석 중${vLabel(ti)} ${Math.round(p * 100)}%`); }});
+    r = await ffRun(it, ['-hide_banner', '-y', '-skip_frame', 'nokey', '-i', srcOf(it), '-map', `0:v:${ti}`, '-an', '-sn', '-dn',
+      '-vf', `showinfo,select='isnan(prev_selected_t)+gte(t-prev_selected_t,${step})',showinfo,scale=-2:96`, '-vsync', '0', '-q:v', '5', `th${it.id}_${ti}_%04d.jpg`],
+      {dur: it.dur, prog: p => { if (gen === G.gen) anaSt(`키프레임·썸네일 분석 중${vLabel(it, ti)} ${Math.round(p * 100)}%`); }});
   } catch { return; }
-  if (gen !== S.gen) return;
   const k = [], tt = [];
   for (const m of r.log.matchAll(/Parsed_showinfo_([02])[^\n]*?pts_time:\s*([\d.]+)/g)) (m[1] === '0' ? k : tt).push(+m[2]);
-  if (k.length && !S.kfsBy[ti]) setKfs(ti, k);
-  const data = await ffRead(tt.map((_, i) => `th${ti}_${pad(i + 1, 4)}.jpg`)).catch(() => []);
-  if (gen !== S.gen) return;
-  const arr = thumbsFor(ti);
+  if (k.length && !it.kfsBy[ti]) setKfs(it, ti, k);
+  const data = await ffRead(it, tt.map((_, i) => `th${it.id}_${ti}_${pad(i + 1, 4)}.jpg`)).catch(() => []);
+  if (gen !== G.gen) { data.forEach(() => {}); return; }
+  const arr = (it.thumbsBy[ti] ||= []);
   data.forEach((d, i) => { if (d?.length) arr.push({t: tt[i], url: URL.createObjectURL(new Blob([d], {type:'image/jpeg'}))}); });
-  if (ti === S.pv) drawStrip();
+  if (S === it && ti === it.pv) drawStrip();
 }
-
-function setKfs(ti, k) {
+// 내보내기 직전에 키프레임이 필요한데 아직 모르는 경우 (썸네일 없이 빠르게)
+async function ensureKfs(it, tis) {
+  const need = tis.filter(ti => !it.kfsBy[ti]);
+  if (!need.length) return;
+  const vids = it.streams.filter(s => s.kind === 'video');
+  const mbTracks = await mbVideoTracks(it);
+  for (const ti of need) {
+    const vt = mbTracks.length === vids.length ? mbTracks[vids.findIndex(v => v.ti === ti)] : null;
+    try { if (vt) { const k = await mbKeyframes(vt, null); if (k?.length) { setKfs(it, ti, k); continue; } } } catch {}
+    try {
+      const r = await ffRun(it, ['-hide_banner', '-skip_frame', 'nokey', '-i', srcOf(it), '-map', `0:v:${ti}`, '-an', '-sn', '-dn', '-vf', 'showinfo', '-f', 'null', '-']);
+      const k = [...r.log.matchAll(/Parsed_showinfo_0[^\n]*?pts_time:\s*([\d.]+)/g)].map(m => +m[1]);
+      if (k.length) setKfs(it, ti, k);
+    } catch {}
+  }
+}
+function setKfs(it, ti, k) {
   k = [...new Set(k.map(x => Math.round(x * 1000) / 1000))].sort((a, b) => a - b);
   if (k[0] > 0.05) k.unshift(0);
-  S.kfsBy[ti] = k;
-  if (ti === S.pv) { S.kfs = k; drawKf(); }
-  paint(); updateExport();
+  it.kfsBy[ti] = k;
+  if (S === it) { if (ti === it.pv) drawKf(); paint(); updateExport(); }
 }
-function useTrack() {   // 보고 있는 비디오 트랙의 썸네일·키프레임으로 전환
-  S.kfs = S.kfsBy[S.pv] || null; S.thumbs = thumbsFor(S.pv); S.mbFrame = S.mbFrameBy[S.pv] || null;
-  drawStrip(); drawKf(); paint();
-}
-function prevKf(t, k = S.kfs) { if (!k?.length) return 0; let lo = 0, hi = k.length - 1, ans = 0; while (lo <= hi) { const m = (lo + hi) >> 1; if (k[m] <= t + 1e-4) { ans = m; lo = m + 1; } else hi = m - 1; } return k[ans]; }
-function nextKf(t) { const k = S.kfs; if (!k?.length) return S.dur; for (const x of k) if (x > t + 1e-3) return x; return S.dur; }
-function prevKfStrict(t) { const k = S.kfs; if (!k?.length) return 0; let r = 0; for (const x of k) { if (x < t - 1e-3) r = x; else break; } return r; }
+function prevKf(t, k = kfs()) { if (!k?.length) return 0; let lo = 0, hi = k.length - 1, ans = 0; while (lo <= hi) { const m = (lo + hi) >> 1; if (k[m] <= t + 1e-4) { ans = m; lo = m + 1; } else hi = m - 1; } return k[ans]; }
+function nextKf(t) { const k = kfs(); if (!k?.length) return S.dur; for (const x of k) if (x > t + 1e-3) return x; return S.dur; }
+function prevKfStrict(t) { const k = kfs(); if (!k?.length) return 0; let r = 0; for (const x of k) { if (x < t - 1e-3) r = x; else break; } return r; }
 
-/* ================= Frame preview (non-native) ================= */
+/* ================= frame preview & playback proxy ================= */
 let frBusy = false, frWant = null, fimgURL = null;
 function showFrame(t) {
-  if (S.native || !S.hasVideo) return;
-  frWant = t; if (frBusy) return;
+  if (S.native || !S.hasVideo || !loaded()) return;
+  frWant = [S, t]; if (frBusy) return;
   frBusy = true;
   (async () => {
-    while (frWant != null) {
-      const tt = frWant; frWant = null;
+    while (frWant) {
+      const [it, tt] = frWant; frWant = null;
+      if (it !== S) continue;
       try {
-        const sink = S.mbFrameBy[S.pv];
+        const sink = it.mbFrameBy[it.pv];
         if (sink) {
           const wc = await sink.getCanvas(tt);
-          if (wc) { fcv.width = wc.canvas.width; fcv.height = wc.canvas.height; fcv.getContext('2d').drawImage(wc.canvas, 0, 0); fcv.hidden = false; fimg.hidden = true; }
-        } else if (!S.exporting) {
-          const r = await ffRun(['-hide_banner', '-y', '-ss', tt.toFixed(3), '-i', src(), '-map', `0:v:${S.pv}`, '-frames:v', '1', '-vf', 'scale=-2:720', '-q:v', '3', 'frame.jpg']);
-          if (r.code === 0) { const [d] = await ffRead(['frame.jpg']); if (d?.length) { if (fimgURL) URL.revokeObjectURL(fimgURL); fimgURL = URL.createObjectURL(new Blob([d], {type:'image/jpeg'})); fimg.src = fimgURL; fimg.hidden = false; fcv.hidden = true; } }
+          if (wc && it === S && !S.native) { fcv.width = wc.canvas.width; fcv.height = wc.canvas.height; fcv.getContext('2d').drawImage(wc.canvas, 0, 0); fcv.hidden = false; fimg.hidden = true; }
+        } else if (!G.exporting) {
+          const r = await ffRun(it, ['-hide_banner', '-y', '-ss', tt.toFixed(3), '-i', srcOf(it), '-map', `0:v:${it.pv}`, '-frames:v', '1', '-vf', 'scale=-2:720', '-q:v', '3', 'frame.jpg']);
+          if (r.code === 0) { const [d] = await ffRead(it, ['frame.jpg']); if (d?.length && it === S && !S.native) { if (fimgURL) URL.revokeObjectURL(fimgURL); fimgURL = URL.createObjectURL(new Blob([d], {type:'image/jpeg'})); fimg.src = fimgURL; fimg.hidden = false; fcv.hidden = true; } }
         }
       } catch {}
     }
     frBusy = false;
   })();
 }
-
 const PLAY_TYPES = {h264:'video/mp4; codecs="avc1.640028"', hevc:'video/mp4; codecs="hvc1.1.6.L120.90"', vp9:'video/mp4; codecs="vp09.00.10.08"', av1:'video/mp4; codecs="av01.0.05M.08"'};
 const pvStream = () => S.streams.find(s => s.kind === 'video' && s.ti === S.pv);
 const remuxable = () => { const v = pvStream(); return !!(v && PLAY_TYPES[v.codec] && vid.canPlayType(PLAY_TYPES[v.codec])); };
 let pvBusy = false;
 async function buildPreview(auto) {
-  if (S.exporting || pvBusy) return;
+  if (G.exporting || pvBusy || !loaded()) return;
   pvBusy = true;
-  const gen = S.gen, b = $('#proxy'), st = $('#hudT');
+  const it = S, gen = G.gen, b = $('#proxy'), st = $('#hudT');
   b.disabled = true; $('#hud').hidden = false;
   const h264 = !!vid.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"');
-  const aS = S.streams.find(s => s.kind === 'audio'), v = pvStream();
-  const vMap = S.hasVideo ? ['-map', `0:v:${S.pv}`] : [];
+  const aS = it.streams.find(s => s.kind === 'audio'), v = pvStream();
+  const vMap = it.hasVideo ? ['-map', `0:v:${it.pv}`] : [];
   const aEnc = h264 ? ['-c:a', 'aac', '-b:a', '128k', '-ac', '2'] : ['-c:a', 'libvorbis', '-q:a', '3', '-ac', '2'];
   const tries = [];
   if (remuxable()) tries.push({ext:'mp4', label:'재생 준비 중 (원본 화질)', fast:true,
@@ -634,58 +794,57 @@ async function buildPreview(auto) {
     const ve = h264 ? ['-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'fastdecode', '-crf', '30', '-pix_fmt', 'yuv420p', '-g', '30']
                     : ['-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '8', '-b:v', '600k', '-g', '30', '-pix_fmt', 'yuv420p'];
     const ext = h264 ? 'mp4' : 'webm', sc = "scale=-2:'min(360,ih)'";
-    if (S.hasVideo) tries.push({ext, label:'저화질 미리보기 만드는 중', args: [...vMap, '-vf', sc, ...ve, ...(aS ? ['-map', '0:a:0', ...aEnc] : [])]});
+    if (it.hasVideo) tries.push({ext, label:'저화질 미리보기 만드는 중', args: [...vMap, '-vf', sc, ...ve, ...(aS ? ['-map', '0:a:0', ...aEnc] : [])]});
     else tries.push({ext, label:'재생용 오디오 만드는 중', args: ['-map', '0:a:0', ...aEnc]});
-    if (S.hasVideo) tries.push({ext, label:'다른 방식으로 다시 시도 중', fix:true, args: [...vMap, '-vf', sc + ',fps=25', ...ve, ...(aS ? ['-map', '0:a:0', ...aEnc] : [])]});
-    if (S.hasVideo && aS) tries.push({ext, label:'소리 없이 다시 시도 중', fix:true, nosound:true, args: [...vMap, '-vf', sc + ',fps=25', ...ve]});
+    if (it.hasVideo) tries.push({ext, label:'다른 방식으로 다시 시도 중', fix:true, args: [...vMap, '-vf', sc + ',fps=25', ...ve, ...(aS ? ['-map', '0:a:0', ...aEnc] : [])]});
+    if (it.hasVideo && aS) tries.push({ext, label:'소리 없이 다시 시도 중', fix:true, nosound:true, args: [...vMap, '-vf', sc + ',fps=25', ...ve]});
   }
   let ok = null, why = '';
   try {
     for (const t of tries) {
-      const out = 'proxy.' + t.ext;
+      const out = `proxy${it.id}.${t.ext}`;
       st.textContent = t.label + '…';
-      const r = await ffRun(['-hide_banner', '-y', ...(t.fix ? ['-fflags', '+genpts+discardcorrupt', '-err_detect', 'ignore_err'] : []), '-i', src(), ...t.args, '-sn', '-dn', '-max_muxing_queue_size', '9999', ...(t.ext === 'mp4' ? ['-movflags', '+faststart'] : []), out],
-        {dur: S.dur, prog: p => { if (gen === S.gen) st.textContent = `${t.label} ${Math.round(p * 100)}%`; }});
-      if (gen !== S.gen) return;
-      const [d] = await ffRead([out]);
+      const r = await ffRun(it, ['-hide_banner', '-y', ...(t.fix ? ['-fflags', '+genpts+discardcorrupt', '-err_detect', 'ignore_err'] : []), '-i', srcOf(it), ...t.args, '-sn', '-dn', '-max_muxing_queue_size', '9999', ...(t.ext === 'mp4' ? ['-movflags', '+faststart'] : []), out],
+        {dur: it.dur, prog: p => { if (gen === G.gen) st.textContent = `${t.label} ${Math.round(p * 100)}%`; }});
+      const [d] = await ffRead(it, [out]);
+      if (gen !== G.gen) return;
       if (r.code !== 0 || !(d?.length > 1000)) { why = lastErr(r.log); continue; }
-      const url = URL.createObjectURL(new Blob([d], {type: (S.hasVideo ? 'video/' : 'audio/') + t.ext}));
+      const url = URL.createObjectURL(new Blob([d], {type: (it.hasVideo ? 'video/' : 'audio/') + t.ext}));
       vid.hidden = false;
-      if (await tryNative(url) && (!S.hasVideo || vid.videoWidth > 0)) { ok = t; if (vid.dataset.url && vid.dataset.url !== vid.dataset.orig) URL.revokeObjectURL(vid.dataset.url); vid.dataset.url = url; break; }
+      if (await tryNative(url) && (!it.hasVideo || vid.videoWidth > 0)) { ok = t; if (it.proxyUrl) URL.revokeObjectURL(it.proxyUrl); it.proxyUrl = url; break; }
       URL.revokeObjectURL(url); why = '만든 미리보기를 재생하지 못했습니다';
     }
-    if (gen !== S.gen) return;
+    if (gen !== G.gen) return;
     if (!ok) { vid.hidden = true; throw new Error(why || '알 수 없는 오류'); }
     fcv.hidden = fimg.hidden = true;
-    S.native = true; S.proxied = true; vid.currentTime = S.cur;
-    if (ok.nosound) { st.textContent = '소리 없이 재생합니다. 내보내기에는 영향이 없어요.'; b.hidden = true; setTimeout(() => { if (gen === S.gen) $('#hud').hidden = true; }, 5000); }
-    else if (!ok.fast) { st.textContent = '저화질 미리보기로 재생합니다. 내보낼 때는 원본을 씁니다.'; b.hidden = true; setTimeout(() => { if (gen === S.gen) $('#hud').hidden = true; }, 5000); }
+    it.native = true; it.proxied = true; vid.currentTime = it.cur || 0;
+    if (ok.nosound || !ok.fast) { st.textContent = ok.nosound ? '소리 없이 재생합니다. 내보내기에는 영향이 없어요.' : '저화질 미리보기로 재생합니다. 내보낼 때는 원본을 씁니다.'; b.hidden = true; setTimeout(() => { if (gen === G.gen) $('#hud').hidden = true; }, 5000); }
     else $('#hud').hidden = true;
     paint();
   } catch (e) {
-    if (gen === S.gen) {
+    if (gen === G.gen) {
       st.textContent = auto ? '이 형식은 바로 재생되지 않아 정지 화면으로 보여드려요.' : '미리보기를 만들지 못했습니다 (' + (e?.message || '알 수 없는 오류') + ')';
-      if (!S.native) { vid.hidden = true; showFrame(S.cur); }
+      if (!it.native) { vid.hidden = true; showFrame(it.cur); }
     }
   } finally { pvBusy = false; b.disabled = false; }
 }
 $('#proxy').onclick = () => buildPreview(false);
 $('#pvSel').onchange = async e => {
   e.target.blur();
-  S.pv = +e.target.value;
-  useTrack(); updateExport();
-  if (S.native) vid.pause();
-  if (S.pv === 0 && S.origNative) {
-    S.proxied = false; vid.dataset.url = vid.dataset.orig; await tryNative(vid.dataset.orig);
-    S.native = true; vid.hidden = false; fcv.hidden = fimg.hidden = true; $('#hud').hidden = true; vid.currentTime = S.cur; paint(); return;
-  }
-  S.native = false; S.proxied = false; vid.hidden = true; $('#proxy').hidden = false;
+  const it = S; it.pv = +e.target.value;
+  if (it.native) vid.pause();
+  drawStrip(); drawKf(); paint(); updateExport(); anaSt(anaDone(it));
+  if (it.proxyUrl) { URL.revokeObjectURL(it.proxyUrl); it.proxyUrl = null; }
+  it.proxied = false;
+  if (it.pv === 0 && it.origNative) { await tryNative(it.url); it.native = true; vid.hidden = false; fcv.hidden = fimg.hidden = true; $('#hud').hidden = true; vid.currentTime = it.cur; paint(); return; }
+  it.native = false; vid.hidden = true; $('#proxy').hidden = false;
   $('#hudT').textContent = '이 형식은 바로 재생되지 않아 정지 화면으로 보여드려요.'; $('#hud').hidden = false;
-  showFrame(S.cur); paint();
+  showFrame(it.cur); paint();
   if (remuxable()) buildPreview(true);
+  if (!thumbs().length && !it.analyzed) analyze(it, G.gen);
 };
 
-/* ================= Timeline ================= */
+/* ================= timeline ================= */
 function ruler() {
   const el = $('#ruler'); el.innerHTML = '';
   if (!(S.dur > 0)) return;
@@ -702,9 +861,9 @@ function ruler() {
   el.innerHTML = h;
 }
 function drawStrip() {
-  const el = $('#strip'); if (!S.thumbs.length) { el.innerHTML = ''; return; }
+  const el = $('#strip'), th = [...thumbs()].sort((a, b) => a.t - b.t);
+  if (!th.length) { el.innerHTML = ''; return; }
   const W = el.clientWidth || 800, H = el.clientHeight || 46, tw = Math.max(30, H * S.aspect), n = Math.ceil(W / tw);
-  const th = [...S.thumbs].sort((a, b) => a.t - b.t);
   let h = '';
   for (let i = 0; i < n; i++) {
     const tc = (i + .5) * tw / W * S.dur;
@@ -717,60 +876,69 @@ function drawKf() {
   const c = $('#kfc'), dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
   c.width = W * dpr; c.height = H * dpr;
   const g = c.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
-  if (!S.kfs || !(S.dur > 0)) return;
+  const k = kfs(); if (!k || !(S.dur > 0)) return;
   g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#007aff';
   g.globalAlpha = .8;
   let last = -2;
-  for (const k of S.kfs) { const x = Math.round(k / S.dur * W); if (x === last) continue; last = x; g.fillRect(x, 0, 1, H); }
+  for (const x0 of k) { const x = Math.round(x0 / S.dur * W); if (x === last) continue; last = x; g.fillRect(x, 0, 1, H); }
 }
 const ro = new ResizeObserver(() => { ruler(); drawStrip(); drawKf(); });
 ro.observe(trk);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawKf);
 
+// 설정(cfg)의 구간을 파일 길이에 맞춰 푼다. outT가 null이면 끝까지.
+const rangeOf = (it, c) => { const d = it.dur || 0; const a = Math.min(c.inT || 0, d), b = c.outT == null ? d : Math.min(c.outT, d); return [a, Math.max(a, b)]; };
+const selIn = () => rangeOf(S, A())[0], selOut = () => rangeOf(S, A())[1];
 const pct = t => (S.dur > 0 ? t / S.dur * 100 : 0) + '%';
-const hasSel = () => S.dur > 0 && (S.inT > 0.0005 || S.outT < S.dur - 0.0005);
+const hasSel = () => { const c = A(); return (c.inT || 0) > 0.0005 || c.outT != null; };
 function paint() {
-  const L = loaded(), cur = S.cur;
+  const L = loaded(), cur = S.cur || 0, inT = selIn(), outT = selOut();
   $('#tCur').textContent = fmtT(cur);
+  if (!L) $('#tDur').textContent = fmtT(0);
   $('#ph').style.left = pct(cur); $('#ph').hidden = !L;
-  $('#hIn').style.left = pct(S.inT); $('#hOut').style.left = pct(S.outT);
-  $('#shL').style.left = '0'; $('#shL').style.width = pct(S.inT);
-  $('#shR').style.left = pct(S.outT); $('#shR').style.right = '0';
-  const tr = $('#trim'); tr.style.left = `calc(${pct(S.inT)} - 3px)`; tr.style.width = `calc(${pct(S.outT - S.inT)} + 6px)`;
+  $('#hIn').style.left = pct(inT); $('#hOut').style.left = pct(outT);
+  $('#shL').style.left = '0'; $('#shL').style.width = pct(inT);
+  $('#shR').style.left = pct(outT); $('#shR').style.right = '0';
+  const tr = $('#trim'); tr.style.left = `calc(${pct(inT)} - 3px)`; tr.style.width = `calc(${pct(outT - inT)} + 6px)`;
   tr.classList.toggle('full', !hasSel()); tr.hidden = !L;
-  $('#iIn').textContent = fmtT(S.inT); $('#iOut').textContent = fmtT(S.outT); $('#iLen').textContent = fmtT(S.outT - S.inT);
-  if (document.activeElement !== $('#fIn')) $('#fIn').value = fmtT(S.inT);
-  if (document.activeElement !== $('#fOut')) $('#fOut').value = fmtT(S.outT);
-  const kf = $('#kfst');
-  if (S.hasVideo && S.kfs) { const k = prevKf(cur), on = cur - k < .5 / S.fps; kf.textContent = on ? '◆ 키프레임' : `앞 키프레임 ${fmtT(k)} (−${(cur - k).toFixed(3)}초)`; kf.classList.toggle('on', on); } else kf.textContent = '';
-  for (const id of ['#bGoIn','#bFp','#bFn','#bGoOut','#bIn','#bOut','#bClr']) $(id).disabled = !L;
-  $('#bPlay').disabled = !S.native; $('#bRange').disabled = !S.native || !hasSel();
+  $('#iIn').textContent = fmtT(inT); $('#iOut').textContent = fmtT(outT); $('#iLen').textContent = fmtT(outT - inT);
+  const c = A();
+  if (document.activeElement !== $('#fIn')) $('#fIn').value = fmtT(c.inT || 0);
+  if (document.activeElement !== $('#fOut')) $('#fOut').value = c.outT == null ? (mode === 'batch' ? '' : fmtT(S.dur)) : fmtT(c.outT);
+  const kf = $('#kfst'), k = kfs();
+  if (S.hasVideo && k) { const p = prevKf(cur), on = cur - p < .5 / S.fps; kf.textContent = on ? '◆ 키프레임' : `앞 키프레임 ${fmtT(p)} (−${(cur - p).toFixed(3)}초)`; kf.classList.toggle('on', on); } else kf.textContent = '';
+  for (const id of ['#bGoIn','#bFp','#bFn','#bGoOut','#bIn','#bOut','#bClr']) $(id).disabled = !L || G.exporting;
+  $('#bPlay').disabled = !S.native || !L; $('#bRange').disabled = !S.native || !hasSel();
   $('#playIcon').setAttribute('href', vid.paused ? '#i-play' : '#i-pause');
-  $('#bKp').disabled = $('#bKn').disabled = !S.kfs;
-  $('#fIn').disabled = $('#fOut').disabled = !L;
-  mac?.menuState?.({loaded: L, canPlay: S.native, canExport: L && !!plan && !plan.block && !S.exporting});
+  $('#bKp').disabled = $('#bKn').disabled = !k;
+  $('#fIn').disabled = $('#fOut').disabled = (!L && mode !== 'batch') || G.exporting || (mode === 'batch' && !items.length);
 }
 function seek(t) {
+  if (!loaded()) return;
   t = Math.max(0, Math.min(S.dur, t)); S.cur = t;
   if (S.native) vid.currentTime = t; else showFrame(t);
   paint();
 }
-function tick() { if (!vid.paused) { S.cur = vid.currentTime; if (S.rangePlay && S.cur >= S.outT) { vid.pause(); S.rangePlay = false; S.cur = S.outT; vid.currentTime = S.outT; } paint(); requestAnimationFrame(tick); } }
+function tick() { if (!vid.paused) { S.cur = vid.currentTime; if (G.rangePlay && S.cur >= selOut()) { vid.pause(); G.rangePlay = false; S.cur = selOut(); vid.currentTime = S.cur; } paint(); requestAnimationFrame(tick); } }
 vid.addEventListener('play', () => { paint(); requestAnimationFrame(tick); });
-vid.addEventListener('pause', () => { S.rangePlay = false; paint(); });
+vid.addEventListener('pause', () => { G.rangePlay = false; paint(); });
 vid.addEventListener('seeked', () => { if (S.native && vid.paused) { S.cur = vid.currentTime; paint(); } });
 
-const togglePlay = () => { if (!S.native) return; if (vid.paused) { if (S.cur >= S.dur - .05) seek(0); vid.play().catch(() => {}); } else vid.pause(); };
+const togglePlay = () => { if (!S.native || !loaded()) return; if (vid.paused) { if (S.cur >= S.dur - .05) seek(0); vid.play().catch(() => {}); } else vid.pause(); };
 const step = d => { if (!loaded()) return; if (S.native) vid.pause(); seek(S.cur + d); };
-function setIn() { if (!loaded()) return; const t = S.cur; if (t >= S.outT - .01) S.outT = S.dur; S.inT = Math.min(t, S.outT - .01); selChanged(); }
-function setOut() { if (!loaded()) return; const t = S.cur; if (t <= S.inT + .01) S.inT = 0; S.outT = Math.max(t, S.inT + .01); selChanged(); }
-function clearSel() { if (!loaded()) return; S.inT = 0; S.outT = S.dur; selChanged(); }
-function selChanged() { if (hasSel()) document.querySelector('input[name=rng][value=sel]').checked = true; else document.querySelector('input[name=rng][value=all]').checked = true; paint(); updateExport(); }
-const goIn = () => { if (!loaded()) return; if (S.native) vid.pause(); seek(S.inT); };
-const goOut = () => { if (!loaded()) return; if (S.native) vid.pause(); seek(S.outT); };
-const kfPrev = () => { if (!S.kfs) return; if (S.native) vid.pause(); seek(prevKfStrict(S.cur)); };
-const kfNext = () => { if (!S.kfs) return; if (S.native) vid.pause(); seek(nextKf(S.cur)); };
-const playRange = () => { if (!S.native || !hasSel()) return; seek(S.inT); S.rangePlay = true; vid.play().catch(() => {}); };
+// 시작/끝점은 지금 편집 중인 설정(개별 또는 일괄)에 기록된다
+function setInAt(t) { const c = A(); const out = c.outT == null ? Infinity : c.outT; if (t >= out - .01) c.outT = null; c.inT = Math.max(0, t); selChanged(); }
+function setOutAt(t) { const c = A(); if (t <= (c.inT || 0) + .01) c.inT = 0; c.outT = (mode === 'each' && t >= S.dur - .0005) ? null : t; selChanged(); }
+const setIn = () => { if (loaded()) setInAt(S.cur); };
+const setOut = () => { if (loaded()) setOutAt(S.cur); };
+function clearSel() { const c = A(); c.inT = 0; c.outT = null; c.rng = 'all'; selChanged(true); }
+function touched() { for (const it of (mode === 'batch' ? items : [S])) if (['done', 'error', 'skip'].includes(it.state)) it.state = 'ready'; }
+function selChanged(keepRng) { touched(); const c = A(); if (!keepRng) c.rng = hasSel() ? 'sel' : 'all'; syncControls(); paint(); updateExport(); renderQueue(); }
+const goIn = () => { if (!loaded()) return; if (S.native) vid.pause(); seek(selIn()); };
+const goOut = () => { if (!loaded()) return; if (S.native) vid.pause(); seek(selOut()); };
+const kfPrev = () => { if (!kfs()) return; if (S.native) vid.pause(); seek(prevKfStrict(S.cur)); };
+const kfNext = () => { if (!kfs()) return; if (S.native) vid.pause(); seek(nextKf(S.cur)); };
+const playRange = () => { if (!S.native || !hasSel()) return; seek(selIn()); G.rangePlay = true; vid.play().catch(() => {}); };
 
 $('#bPlay').onclick = togglePlay;
 $('#bFp').onclick = () => step(-1 / S.fps); $('#bFn').onclick = () => step(1 / S.fps);
@@ -779,26 +947,27 @@ $('#bGoIn').onclick = goIn; $('#bGoOut').onclick = goOut;
 $('#bIn').onclick = setIn; $('#bOut').onclick = setOut; $('#bClr').onclick = clearSel; $('#bRange').onclick = playRange;
 
 function fieldCommit(el, which) {
-  const t = parseT(el.value);
-  if (isFinite(t) && loaded()) {
-    if (which === 'in') S.inT = Math.max(0, Math.min(t, S.outT - .01));
-    else S.outT = Math.min(S.dur, Math.max(t, S.inT + .01));
-    selChanged(); seek(which === 'in' ? S.inT : S.outT);
-  }
-  el.value = fmtT(which === 'in' ? S.inT : S.outT);
+  const c = A(), raw = el.value.trim();
+  if (which === 'out' && raw === '') { c.outT = null; selChanged(); return; }
+  const t = parseT(raw);
+  if (isFinite(t)) { if (which === 'in') setInAt(t); else setOutAt(t); if (loaded()) seek(which === 'in' ? selIn() : selOut()); }
+  else paint();
 }
 for (const [id, w] of [['#fIn','in'],['#fOut','out']]) {
   const el = $(id);
-  el.addEventListener('keydown', e => { if (e.key === 'Enter') { fieldCommit(el, w); el.blur(); } else if (e.key === 'Escape') { el.value = fmtT(w === 'in' ? S.inT : S.outT); el.blur(); } });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') { fieldCommit(el, w); el.blur(); } else if (e.key === 'Escape') { el.blur(); paint(); } });
   el.addEventListener('blur', () => fieldCommit(el, w));
 }
 
-const toggleInsp = () => { document.body.classList.toggle('noinsp'); $('#sideTb').classList.toggle('on', !document.body.classList.contains('noinsp')); requestAnimationFrame(() => { ruler(); drawStrip(); drawKf(); }); };
-$('#sideTb').onclick = toggleInsp;
+const relayout = () => requestAnimationFrame(() => { ruler(); drawStrip(); drawKf(); });
+const toggleInsp = () => { document.body.classList.toggle('noinsp'); $('#sideTb').classList.toggle('on', !document.body.classList.contains('noinsp')); relayout(); };
+function toggleQueue() { document.body.classList.toggle('noq'); $('#qTb').classList.toggle('on', !document.body.classList.contains('noq')); relayout(); }
+$('#sideTb').onclick = toggleInsp; $('#qTb').onclick = toggleQueue;
+const moveSel = d => { if (!items.length || G.exporting) return; const i = items.indexOf(S); const nx = items[Math.max(0, Math.min(items.length - 1, (i < 0 ? 0 : i + d)))]; if (nx && nx !== S) selectItem(nx); };
 
 document.addEventListener('keydown', e => {
-  if ((e.metaKey || e.ctrlKey) && !e.altKey && WIN) {
-    const k = {KeyO: openFile, KeyE: startExport, KeyS: e.shiftKey ? toggleInsp : null}[e.code];
+  if ((e.metaKey || e.ctrlKey) && WIN) {
+    const k = e.altKey ? {KeyI: toggleInsp}[e.code] : {KeyO: openFile, KeyE: e.shiftKey ? exportAll : exportCurrent, KeyS: e.shiftKey ? toggleQueue : null}[e.code];
     if (k) { e.preventDefault(); if ($('#shw').hidden) k(); }
     return;
   }
@@ -807,7 +976,7 @@ document.addEventListener('keydown', e => {
   if (!$('#shw').hidden) { if (e.key === 'Escape' || e.key === 'Enter') { const b = !$('#shDone').hidden ? $('#shDone') : null; if (b) { e.preventDefault(); b.click(); } } return; }
   const c = e.code, big = e.shiftKey ? 10 : 1;
   const act = {
-    Space: togglePlay, ArrowLeft: () => step(-big), ArrowRight: () => step(big),
+    Space: togglePlay, ArrowLeft: () => step(-big), ArrowRight: () => step(big), ArrowUp: () => moveSel(-1), ArrowDown: () => moveSel(1),
     Comma: () => step(-1 / S.fps), Period: () => step(1 / S.fps),
     BracketLeft: kfPrev, BracketRight: kfNext,
     KeyI: () => e.shiftKey ? goIn() : setIn(), KeyO: () => e.shiftKey ? goOut() : setOut(),
@@ -819,26 +988,26 @@ document.addEventListener('keydown', e => {
 let drag = null;
 const tAt = e => { const r = trk.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * S.dur; };
 function applyDrag(e) {
-  const t = tAt(e);
-  if (drag === 'in') { S.inT = Math.min(t, S.outT - .01); seek(S.inT); }
-  else if (drag === 'out') { S.outT = Math.max(t, S.inT + .01); seek(S.outT); }
+  const t = tAt(e), c = A();
+  if (drag === 'in') { c.inT = Math.min(t, selOut() - .01); seek(c.inT); }
+  else if (drag === 'out') { const v = Math.max(t, selIn() + .01); c.outT = (mode === 'each' && v >= S.dur - .0005) ? null : v; seek(v); }
   else seek(t);
 }
 trk.addEventListener('dragstart', e => e.preventDefault());
 trk.addEventListener('pointerdown', e => {
-  if (!(S.dur > 0) || e.button !== 0) return;
+  if (!(S.dur > 0) || e.button !== 0 || G.exporting) return;
   e.preventDefault();
   const r = trk.getBoundingClientRect(), x = e.clientX - r.left;
-  const xin = S.inT / S.dur * r.width, xout = S.outT / S.dur * r.width;
+  const xin = selIn() / S.dur * r.width, xout = selOut() / S.dur * r.width;
   drag = e.target.dataset.h || (x < xin + 4 && x > xin - 14 ? 'in' : x > xout - 4 && x < xout + 14 ? 'out' : 'seek');
   if (S.native) vid.pause();
   trk.setPointerCapture(e.pointerId); $('#hov').hidden = true; applyDrag(e);
 });
 trk.addEventListener('pointermove', e => {
   if (drag) { applyDrag(e); return; }
-  if (!S.thumbs.length || e.pointerType === 'touch') return;
+  const th = thumbs(); if (!th.length || e.pointerType === 'touch') return;
   const t = tAt(e), h = $('#hov');
-  let best = S.thumbs[0]; for (const x of S.thumbs) if (Math.abs(x.t - t) < Math.abs(best.t - t)) best = x;
+  let best = th[0]; for (const x of th) if (Math.abs(x.t - t) < Math.abs(best.t - t)) best = x;
   h.querySelector('img').src = best.url; h.querySelector('span').textContent = fmtT(t);
   const r = trk.getBoundingClientRect();
   h.style.left = Math.max(70, Math.min(r.width - 70, e.clientX - r.left)) + 'px'; h.hidden = false;
@@ -847,40 +1016,89 @@ trk.addEventListener('pointerleave', () => { $('#hov').hidden = true; });
 const endDrag = () => { if (drag === 'in' || drag === 'out') selChanged(); drag = null; };
 trk.addEventListener('pointerup', endDrag); trk.addEventListener('pointercancel', endDrag);
 
-/* ================= Inspector / export plan ================= */
+/* ================= inspector ================= */
 const sLabel = s => (s.kind === 'video' ? '비디오' : '오디오') + (s.multi ? ' ' + s.n : '') + ' ' + codecName(s.codec) + (s.lang ? ` (${s.lang})` : '');
-function renderTracks() {
-  $('#trkList').innerHTML = S.streams.map((s, i) => `<label class="row trk-r"><input type="checkbox" class="chk" data-s="${i}"${s.on ? ' checked' : ''}><span class="t"><span><span class="badge ${s.kind === 'video' ? 'bv' : 'ba'}">${s.kind === 'video' ? '비디오' : '오디오'}${s.multi ? ' ' + s.n : ''}</span>${esc(codecName(s.codec))}${s.lang ? ' · ' + esc(s.lang) : ''}</span><small>${esc(s.info)}</small></span></label>`).join('');
+const readyItems = () => items.filter(it => it.state !== 'bad' && it.state !== 'probing' && it.streams.length);
+// 일괄 설정의 트랙 슬롯: 모든 파일의 트랙을 '종류+번호'로 모은 것
+function slots() {
+  const m = new Map();
+  for (const it of readyItems()) for (const s of it.streams) {
+    const k = key(s); if (!m.has(k)) m.set(k, {k, kind: s.kind, n: s.n, files: 0, codecs: new Set()});
+    const x = m.get(k); x.files++; x.codecs.add(codecName(s.codec));
+  }
+  return [...m.values()].sort((a, b) => a.kind === b.kind ? a.n - b.n : a.kind === 'video' ? -1 : 1);
 }
-$('#trkList').addEventListener('change', e => { const i = e.target.dataset.s; if (i != null) { S.streams[+i].on = e.target.checked; updateExport(); } });
-$('#insp').addEventListener('change', e => { if (e.target.name || e.target.id === 'enc') { if (e.target.id === 'enc') e.target.blur(); updateExport(); } });
+function renderInspector() {
+  const batch = mode === 'batch', c = A();
+  $('#modeBar').hidden = !batch;
+  $('#trkH').textContent = batch ? '트랙 (모든 파일)' : '트랙';
+  if (batch) {
+    const sl = slots(), n = readyItems().length;
+    $('#trkList').innerHTML = sl.length ? sl.map(x => `<label class="row trk-r"><input type="checkbox" class="chk" data-k="${x.k}"${isOn(c, x.k) ? ' checked' : ''}><span class="t"><span><span class="badge ${x.kind === 'video' ? 'bv' : 'ba'}">${x.kind === 'video' ? '비디오' : '오디오'} ${x.n}</span>${esc([...x.codecs].join(' / '))}</span><small>${x.files === n ? `파일 ${n}개 모두` : `파일 ${n}개 중 ${x.files}개에 있음`}</small></span></label>`).join('')
+      : `<div class="hint">${items.length ? '파일을 분석하는 중…' : '대기열에 파일을 추가하세요'}</div>`;
+  } else {
+    $('#trkList').innerHTML = S.streams.length ? S.streams.map(s => `<label class="row trk-r"><input type="checkbox" class="chk" data-k="${key(s)}"${isOn(c, key(s)) ? ' checked' : ''}><span class="t"><span><span class="badge ${s.kind === 'video' ? 'bv' : 'ba'}">${s.kind === 'video' ? '비디오' : '오디오'}${s.multi ? ' ' + s.n : ''}</span>${esc(codecName(s.codec))}${s.lang ? ' · ' + esc(s.lang) : ''}</span><small>${esc(s.info)}</small></span></label>`).join('')
+      : `<div class="hint">${S === EMPTY ? '파일을 열면 트랙이 표시됩니다' : S.state === 'bad' ? '열 수 없는 파일입니다' : '트랙 분석 중…'}</div>`;
+  }
+  document.querySelector('input[name=rng][value=sel]').nextElementSibling.textContent = batch ? '시간 지정' : '선택 구간';
+  $('#fOut').placeholder = batch ? '끝까지' : '';
+  syncControls();
+}
+function syncControls() {
+  const c = A();
+  document.querySelector(`input[name=rng][value=${c.rng}]`).checked = true;
+  document.querySelector(`input[name=out][value=${c.out}]`).checked = true;
+  $('#enc').value = c.enc;
+  $('#encHint').textContent = PRESETS[c.enc].desc;
+}
+$('#trkList').addEventListener('change', e => { const k = e.target.dataset.k; if (k) { touched(); A().on[k] = e.target.checked; updateExport(); renderQueue(); } });
+$('#insp').addEventListener('change', e => {
+  const c = A(), t = e.target;
+  if (t.name === 'rng') { c.rng = t.value; if (c.rng === 'all') { /* 범위 값은 남겨 두고 전체 처리 */ } }
+  else if (t.name === 'out') c.out = t.value;
+  else if (t.id === 'enc') { c.enc = t.value; t.blur(); }
+  else return;
+  touched(); syncControls(); paint(); updateExport(); renderQueue();
+});
+$('#copyAll').onclick = () => {
+  const c = S.cfg; let n = 0;
+  for (const it of items) { if (it === S || !it.streams.length) continue; it.cfg = {...structuredClone(c), on: Object.fromEntries(it.streams.map(s => [key(s), isOn(c, key(s))]))}; n++; }
+  renderQueue(); updateExport();
+  $('#copyAll').textContent = `파일 ${n}개에 같은 설정을 적용했습니다`;
+  setTimeout(() => { $('#copyAll').textContent = '이 설정을 대기열의 다른 파일에도 적용'; }, 2500);
+};
+for (const r of document.querySelectorAll('input[name=mode]')) r.addEventListener('change', e => {
+  mode = e.target.value;
+  if (mode === 'batch' && !Object.keys(B.on).length && S !== EMPTY && S.cfg.rng === 'all') { /* 첫 일괄 설정은 기본값(전체·모든 트랙·원본) */ }
+  renderInspector(); paint(); updateExport(); renderQueue();
+});
 
-const val = n => n === 'enc' ? $('#enc').value : document.querySelector(`input[name=${n}]:checked`)?.value;
+/* ================= export plans ================= */
 function suffix(s) { return s.kind === 'video' ? '_video' + (s.multi ? s.n : '') : '_audio' + (s.multi ? s.n : '') + (s.lang ? '_' + s.lang : ''); }
-
-function makePlan() {
-  const sel = S.streams.filter(s => s.on), notes = [];
-  if (!sel.length) return {outs:[], notes, block:'내보낼 트랙을 하나 이상 고르세요.'};
-  const useSel = val('rng') === 'sel';
-  const start = useSel ? S.inT : 0, end = useSel ? S.outT : S.dur;
-  const enc = val('enc'), copy = enc === 'copy', P = PRESETS[enc];
-  const each = val('out') === 'each' && sel.length > 1;
+// 파일 하나 + 설정 하나 → 만들 출력 목록
+function makePlan(it, c) {
+  const sel = it.streams.filter(s => isOn(c, key(s))), notes = [];
+  if (!sel.length) return {outs:[], notes, skip:'고른 트랙이 이 파일에 없습니다'};
+  const useSel = c.rng === 'sel';
+  const [start, end] = useSel ? rangeOf(it, c) : [0, it.dur];
+  if (useSel && (c.inT || 0) >= it.dur - .01) return {outs:[], notes, skip:`길이(${fmtShort(it.dur)})가 시작 시간보다 짧습니다`};
+  const copy = c.enc === 'copy', P = PRESETS[c.enc];
+  const each = c.out === 'each' && sel.length > 1;
   const groups = each ? sel.map(s => [s]) : [sel];
-  let kfStart = start, block = null;
   const selV = sel.filter(s => s.kind === 'video');
-  const kfOf = list => Math.min(...list.map(s => prevKf(start, S.kfsBy[s.ti])));
+  const kfOf = list => Math.min(...list.map(s => prevKf(start, it.kfsBy[s.ti])));
+  let skip = null, kfNeed = false;
   if (copy && start > .001 && selV.length) {
-    if (selV.every(s => S.kfsBy[s.ti])) {
-      kfStart = kfOf(selV);
-      if (start - kfStart > .5 / S.fps) notes.push({html:`원본 그대로 자르면 시작점이 앞 키프레임 <b class="num">${fmtT(kfStart)}</b>으로 당겨집니다 (${(start - kfStart).toFixed(2)}초 더 포함). 정확히 자르려면 인코딩 방식을 바꾸세요.`, act:['시작점을 키프레임에 맞추기', () => { S.inT = kfStart; seek(kfStart); selChanged(); }]});
-      else kfStart = start;
-    } else notes.push({html:'키프레임을 분석하는 중입니다. 원본 그대로 자르면 시작점이 조금 당겨질 수 있습니다.'});
+    if (selV.every(s => it.kfsBy[s.ti])) {
+      const k = kfOf(selV);
+      if (start - k > .5 / it.fps) notes.push({kf: k, start});
+    } else kfNeed = true;
   }
   const outs = [], names = new Set();
   groups.forEach((g, gi) => {
     const vs = g.filter(s => s.kind === 'video'), as = g.filter(s => s.kind === 'audio');
     const args = [], how = []; let ext, encodes = !copy;
-    const ss = copy && vs.length && start > .001 && vs.every(s => S.kfsBy[s.ti]) ? kfOf(vs) : start;
+    const ss = copy && vs.length && start > .001 && vs.every(s => it.kfsBy[s.ti]) ? kfOf(vs) : start;
     if (!copy) {
       ext = vs.length ? 'mp4' : 'm4a';
       if (vs.length) args.push(...P.v, ...(P.scale ? ['-vf', "scale=-2:'min(720,ih)'"] : []));
@@ -892,7 +1110,7 @@ function makePlan() {
       else {
         ext = 'mp4';
         const bad = vs.filter(s => !MP4V.has(s.codec));
-        if (bad.length) block = `${bad.map(s => codecName(s.codec)).join(', ')} 영상은 MP4에 그대로 담을 수 없습니다. 인코딩 방식을 H.264로 바꾸세요.`;
+        if (bad.length) skip = `${bad.map(s => codecName(s.codec)).join(', ')} 영상은 원본 그대로 담을 수 없어 인코딩이 필요합니다`;
         vs.forEach((s, i) => { args.push(`-c:v:${i}`, 'copy'); if (s.codec === 'hevc') args.push(`-tag:v:${i}`, 'hvc1'); if (s.codec === 'mpeg4') args.push(`-bsf:v:${i}`, 'mpeg4_unpack_bframes'); });
         let conv = 0;
         as.forEach((s, i) => { if (MP4A.has(s.codec)) args.push(`-c:a:${i}`, 'copy'); else { args.push(`-c:a:${i}`, 'aac', `-b:a:${i}`, '192k'); conv++; } });
@@ -905,125 +1123,207 @@ function makePlan() {
       as.forEach((s, i) => { if (MP4A.has(s.codec)) args.push(`-c:a:${i}`, 'copy'); else { args.push(`-c:a:${i}`, 'aac', `-b:a:${i}`, '192k'); conv++; } });
       how.push(conv ? 'AAC 변환' : '복사'); encodes = conv > 0;
     }
-    const trimmed = ss > .001 || end < S.dur - .001;
-    let name = base() + (trimmed ? `_${tagT(start)}-${tagT(end)}` : '') + (each ? suffix(g[0]) : '') + '.' + ext;
+    const trimmed = ss > .001 || end < it.dur - .001;
+    let name = base(it) + (trimmed ? `_${tagT(start)}-${tagT(end)}` : '') + (each ? suffix(g[0]) : '') + '.' + ext;
     for (let k = 2; names.has(name); k++) name = name.replace(/(_\d+)?(\.\w+)$/, `_${k}$2`);
     names.add(name);
-    const out = `out_${gi}.${ext}`;
-    const full = ['-hide_banner', '-y', ...(ss > .001 ? ['-ss', (copy ? ss + .001 : ss).toFixed(3)] : []), '-i', src(), ...(trimmed ? ['-t', (end - ss).toFixed(3)] : []),
+    const out = `out${it.id}_${gi}.${ext}`;
+    // 오디오만 복사할 때는 입력을 읽은 뒤 자른다(-ss를 -i 뒤에). 앞에 두면 영상 키프레임 기준으로 찾아가 시작이 어긋난다.
+    const outSeek = copy && !vs.length && ss > .001;
+    const seek = ss > .001 ? ['-ss', (copy && !outSeek ? ss + .001 : ss).toFixed(3)] : [];
+    const full = ['-hide_banner', '-y', ...(outSeek ? [] : seek), '-i', srcOf(it), ...(outSeek ? seek : []), ...(trimmed ? ['-t', (end - ss).toFixed(3)] : []),
       ...g.flatMap(s => ['-map', `0:${s.kind === 'video' ? 'v' : 'a'}:${s.ti}`]), ...args, '-sn', '-dn', '-map_chapters', '-1', ...(copy && g.some(s => STRICT.has(s.codec)) ? ['-strict', 'experimental'] : []),
-      ...(ext === 'mp4' || ext === 'm4a' ? ['-movflags', '+faststart'] : []), ...(copy && ss > .001 ? ['-avoid_negative_ts', 'make_zero'] : []), out];
+      ...(ext === 'mp4' || ext === 'm4a' ? ['-movflags', '+faststart'] : []), ...(copy && ss > .001 && !outSeek ? ['-avoid_negative_ts', 'make_zero'] : []), out];
     outs.push({name, ext, out, args: full, dur: Math.max(.01, end - ss), kind: vs.length ? 'video' : 'audio', encodes, desc: g.map(sLabel).join(' + '), how: how.join(' ')});
   });
-  return {outs, notes, block};
+  return {outs: skip ? [] : outs, notes, skip, kfNeed, selV};
 }
+const jobsAll = () => readyItems().map(it => ({it, cfg: mode === 'batch' ? B : it.cfg}));
+const canExportCur = () => loaded() && !G.exporting && S.state !== 'bad' && makePlan(S, A()).outs.length > 0;
+const canExportAll = () => !G.exporting && jobsAll().some(j => makePlan(j.it, j.cfg).outs.length > 0);
 
-let plan = null;
 function updateExport() {
-  const L = loaded();
-  document.querySelector('input[name=rng][value=sel]').disabled = !hasSel();
-  const nOn = S.streams.filter(s => s.on).length;
-  document.querySelectorAll('input[name=out]').forEach(r => r.disabled = nOn < 2);
-  $('#encHint').textContent = PRESETS[val('enc')].desc;
-  if (S.exporting) return;
-  plan = L ? makePlan() : null;
+  const batch = mode === 'batch', c = A();
+  document.querySelector('input[name=rng][value=sel]').disabled = !hasSel() && c.rng !== 'sel';
+  const nOn = batch ? slots().filter(x => isOn(c, x.k)).length : S.streams.filter(s => isOn(c, key(s))).length;
+  document.querySelectorAll('input[name=out]').forEach(r => r.disabled = nOn < 2 && !batch);
+  $('#copyAll').hidden = batch || items.length < 2 || !loaded();
   const nEl = $('#notes'); nEl.replaceChildren();
-  if (plan) for (const n of [...plan.notes, ...(plan.block ? [{html: esc(plan.block), err:true}] : [])]) {
-    const d = document.createElement('div'); d.className = 'note' + (n.err ? ' err' : '');
+  const note = (html, err, act) => {
+    const d = document.createElement('div'); d.className = 'note' + (err ? ' err' : '');
     d.innerHTML = '<svg><use href="#i-warn"/></svg>';
-    const sp = document.createElement('div'); sp.innerHTML = n.html; d.append(sp);
-    if (n.act) { const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = n.act[0]; b.onclick = n.act[1]; sp.append(document.createElement('br'), b); }
+    const sp = document.createElement('div'); sp.innerHTML = html; d.append(sp);
+    if (act) { const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = act[0]; b.onclick = act[1]; sp.append(document.createElement('br'), b); }
     nEl.append(d);
+  };
+  let outsHtml = '', nOuts = 0;
+  if (!batch) {
+    const p = loaded() ? makePlan(S, c) : null;
+    if (p) {
+      for (const n of p.notes) note(`원본 그대로 자르면 시작점이 앞 키프레임 <b class="num">${fmtT(n.kf)}</b>으로 당겨집니다 (${(n.start - n.kf).toFixed(2)}초 더 포함). 정확히 자르려면 인코딩 방식을 바꾸세요.`, false, ['시작점을 키프레임에 맞추기', () => { S.cfg.inT = n.kf; seek(n.kf); selChanged(); }]);
+      if (p.kfNeed) note('키프레임을 분석하는 중입니다. 원본 그대로 자르면 시작점이 조금 당겨질 수 있습니다.');
+      if (p.skip) note(esc(p.skip) + (c.enc === 'copy' ? ' 인코딩 방식을 H.264로 바꾸세요.' : ''), true);
+      nOuts = p.outs.length;
+      outsHtml = p.outs.map(o => `<div class="row" title="${esc(o.desc)}"><span class="fn">${esc(o.name)}</span><span class="tag${o.encodes ? ' enc' : ''}">${esc(o.how)}</span></div>`).join('');
+    }
+  } else {
+    const plans = jobsAll().map(j => ({it: j.it, p: makePlan(j.it, j.cfg)}));
+    const skipped = plans.filter(x => x.p.skip), snapped = plans.filter(x => x.p.notes.length || x.p.kfNeed);
+    if (skipped.length) note(`파일 ${skipped.length}개는 건너뜁니다 — ${esc(skipped[0].p.skip)}${skipped.length > 1 ? ' 등' : ''}.${c.enc === 'copy' && skipped.some(x => /인코딩/.test(x.p.skip)) ? ' 인코딩 방식을 바꾸면 포함됩니다.' : ''}`, true);
+    if (c.rng === 'sel' && c.enc === 'copy' && snapped.length) note(`원본 그대로 자르면 각 파일의 시작점이 그 파일의 앞 키프레임으로 맞춰집니다. 정확히 자르려면 인코딩 방식을 바꾸세요.`);
+    if (c.rng === 'sel') note(`모든 파일에서 <b class="num">${fmtT(c.inT || 0)}</b> ~ <b class="num">${c.outT == null ? '끝' : fmtT(c.outT)}</b> 구간을 처리합니다. 더 짧은 파일은 그 파일의 끝까지 처리합니다.`);
+    const all = plans.flatMap(x => x.p.outs.map(o => ({o, it: x.it})));
+    nOuts = all.length;
+    const show = all.slice(0, 8);
+    outsHtml = show.map(({o}) => `<div class="row" title="${esc(o.desc)}"><span class="fn">${esc(o.name)}</span><span class="tag${o.encodes ? ' enc' : ''}">${esc(o.how)}</span></div>`).join('') + (all.length > show.length ? `<div class="hint">외 ${all.length - show.length}개</div>` : '');
   }
-  $('#plan').innerHTML = plan?.outs.length ? plan.outs.map(o => `<div class="row" title="${esc(o.desc)}"><span class="fn">${esc(o.name)}</span><span class="tag${o.encodes ? ' enc' : ''}">${esc(o.how)}</span></div>`).join('') : '<div class="hint">—</div>';
-  $('#outsH').textContent = plan?.outs.length > 1 ? `만들 파일 ${plan.outs.length}개` : '만들 파일';
-  const can = !!plan && !plan.block && plan.outs.length > 0;
-  $('#go').disabled = !can; $('#exportTb').disabled = !can;
-  $('#go').textContent = plan?.outs.length > 1 ? `내보내기… (${plan.outs.length}개)` : '내보내기…';
-  $('#goHint').textContent = plan?.outs.length > 1 ? '저장할 폴더를 고른 뒤 바로 만듭니다' : '저장 위치를 고른 뒤 바로 만듭니다';
+  $('#plan').innerHTML = outsHtml || '<div class="hint">—</div>';
+  $('#outsH').textContent = nOuts > 1 ? `만들 파일 ${nOuts}개` : '만들 파일';
+  const cur = canExportCur(), all = canExportAll();
+  $('#exportTb').disabled = !cur;
+  if (batch) {
+    const n = jobsAll().filter(j => makePlan(j.it, j.cfg).outs.length).length;
+    $('#go').disabled = !all; $('#go').textContent = n ? `모두 내보내기… (파일 ${n}개)` : '모두 내보내기…';
+    $('#goHint').textContent = '저장할 폴더를 고르면 차례로 처리합니다';
+  } else {
+    $('#go').disabled = !cur; $('#go').textContent = nOuts > 1 ? `이 파일 내보내기… (${nOuts}개)` : '이 파일 내보내기…';
+    $('#goHint').textContent = nOuts > 1 ? '저장할 폴더를 고른 뒤 바로 만듭니다' : '저장 위치를 고른 뒤 바로 만듭니다';
+  }
+  const jobs = jobsAll(), nf = jobs.filter(j => makePlan(j.it, j.cfg).outs.length).length, no = jobs.reduce((a, j) => a + makePlan(j.it, j.cfg).outs.length, 0);
+  mac?.menuState?.({loaded: loaded(), canPlay: !!S.native && loaded(), canExport: cur, canExportAll: all, files: items.length});
+  $('#qGo').disabled = !all;
+  $('#qGo').textContent = nf ? `모두 내보내기… (${nf}개)` : '모두 내보내기…';
+  $('#qHint').textContent = !items.length ? '여러 파일을 넣고 차례로 처리합니다' : batch ? `일괄 설정 · 파일 ${nf}개 → 출력 ${no}개` : `개별 설정 · 파일 ${nf}개 → 출력 ${no}개`;
   paint();
 }
 
-/* ================= Export (sheet) ================= */
+/* ================= running jobs (sheet) ================= */
 let canceled = false;
 const dirOf = p => p ? p.replace(/[\\/][^\\/]*$/, '') : '';
-async function startExport() {
-  if (!plan || plan.block || !plan.outs.length || S.exporting) return;
-  const p = plan, gen = S.gen;
-  let targets = null;
+const exportCurrent = () => { if (mode === 'batch') return exportAll(); if (canExportCur()) runJobs([{it: S, cfg: S.cfg}], true); };
+const exportAll = () => { if (canExportAll()) runJobs(jobsAll(), false); };
+async function runJobs(jobs, single) {
+  if (G.exporting) return;
+  jobs = jobs.filter(j => makePlan(j.it, j.cfg).outs.length || j.it.state !== 'bad');
+  const pre = jobs.map(j => makePlan(j.it, j.cfg)), totalOuts = pre.reduce((a, p) => a + p.outs.length, 0);
+  if (!totalOuts) return;
+  // 저장 위치: 출력이 하나면 저장 창, 여러 개면 폴더
+  let saveOne = null, dir = null;
   if (mac) {
-    if (p.outs.length === 1) { const t = await mac.chooseSave(dirOf(S.path), p.outs[0].name); if (!t) return; targets = [t]; }
-    else { const d = await mac.chooseDir(dirOf(S.path)); if (!d) return; targets = []; for (const o of p.outs) targets.push(await mac.uniquePath(d, o.name, targets)); }
+    if (totalOuts === 1) { const j = jobs.find((_, i) => pre[i].outs.length); saveOne = await mac.chooseSave(dirOf(j.it.path), pre[jobs.indexOf(j)].outs[0].name); if (!saveOne) return; }
+    else { dir = await mac.chooseDir(dirOf(jobs[0].it.path)); if (!dir) return; }
   }
-  S.exporting = true; canceled = false; paint();
+  G.exporting = true; canceled = false;
   if (S.native) vid.pause();
-  document.querySelectorAll('#insp input,#insp select').forEach(i => i.disabled = true);
-  $('#shT').textContent = p.outs.length > 1 ? `파일 ${p.outs.length}개 내보내는 중` : '내보내는 중';
-  $('#shP').textContent = targets ? '저장 위치: ' + dirOf(targets[0]) : '';
+  document.querySelectorAll('#insp input,#insp select,#queue input').forEach(i => i.disabled = true);
+  $('#qAdd').disabled = $('#open').disabled = true;
+  for (const j of jobs) { if (j.it.state !== 'bad') { j.it.state = 'ready'; j.it.prog = 0; j.it.msg = ''; } }
+  renderQueue(); paint();
+  $('#shT').textContent = jobs.length > 1 ? `파일 ${jobs.length}개 처리 중` : '내보내는 중';
+  $('#shP').textContent = dir ? '저장 위치: ' + dir : saveOne ? '저장 위치: ' + dirOf(saveOne) : '';
   $('#shCancel').hidden = false; $('#shDone').hidden = true; $('#shReveal').hidden = true;
   const list = $('#slist'); list.replaceChildren();
-  const rows = p.outs.map((o, i) => {
-    const r = document.createElement('div'); r.className = 'sr';
-    r.innerHTML = `<span class="ic"></span><span class="fn">${esc(targets ? targets[i].split(/[\\/]/).pop() : o.name)}</span><span class="act"></span><span class="st">대기 중 · ${esc(o.how)}</span><span class="pb"><i></i></span>`;
-    list.append(r); return r;
+  const groups = jobs.map((j, i) => {
+    const g = document.createElement('div');
+    g.innerHTML = jobs.length > 1 ? `<div class="sg"><span>${esc(j.it.name)}</span><span class="gst">대기 중</span></div>` : '';
+    list.append(g); return g;
   });
   $('#shw').hidden = false;
-  const saved = [];
-  for (const [i, o] of p.outs.entries()) {
-    const row = rows[i], st = row.querySelector('.st'), bar = row.querySelector('.pb i'), ic = row.querySelector('.ic');
-    ic.innerHTML = '<span class="spin"></span>';
-    st.textContent = o.encodes ? '인코딩 중…' : '복사 중…';
-    try {
-      const r = await ffRun(o.args, {dur: o.dur, prog: x => { bar.style.width = (x * 100).toFixed(1) + '%'; st.textContent = `${o.encodes ? '인코딩' : '복사'} 중 ${Math.round(x * 100)}%`; }});
-      if (r.code !== 0) throw new Error(lastErr(r.log));
-      const [d] = await ffRead([o.out]);
-      if (!d?.length) throw new Error('결과 파일이 비어 있습니다');
-      bar.style.width = '100%';
-      if (targets) { await mac.write(targets[i], d); saved.push(targets[i]); }
-      else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d])); a.download = o.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
-      row.querySelector('.pb').hidden = true;
-      ic.innerHTML = '<svg style="color:var(--green)"><use href="#i-ok"/></svg>';
-      st.textContent = `${fmtSize(d.length)} · ${o.desc}`;
-      if (targets) { const b = document.createElement('button'); b.className = 'ib'; b.title = T('Finder에서 보기'); b.innerHTML = '<svg><use href="#i-mag"/></svg>'; const t = targets[i]; b.onclick = () => mac.reveal(t); row.querySelector('.act').append(b); }
-    } catch (e) {
-      row.querySelector('.pb').hidden = true;
-      ic.innerHTML = '<svg style="color:var(--red)"><use href="#i-err"/></svg>';
-      st.className = 'st err';
-      if (canceled) { st.textContent = '중단됨'; rows.slice(i + 1).forEach(r => { r.querySelector('.st').textContent = '중단됨'; r.querySelector('.pb').hidden = true; }); break; }
-      st.textContent = e?.message || '실패했습니다';
+  const saved = [], taken = [];
+  let nDone = 0, nFail = 0, nSkip = 0;
+  for (const [ji, j] of jobs.entries()) {
+    if (canceled) break;
+    const it = j.it, g = groups[ji], gst = g.querySelector('.gst');
+    const setG = s => { if (gst) gst.textContent = s; };
+    if (it.state === 'bad') { setG('건너뜀 · 열 수 없는 파일'); nSkip++; continue; }
+    it.state = 'running'; it.msg = '준비 중…'; renderQueue();
+    g.scrollIntoView?.({block: 'nearest'});
+    let p = makePlan(it, j.cfg);
+    if (p.kfNeed) { it.msg = '키프레임 확인 중…'; setRowProgress(it); setG('키프레임 확인 중…'); await ensureKfs(it, p.selV.map(s => s.ti)); p = makePlan(it, j.cfg); }
+    if (!p.outs.length) { it.state = 'skip'; it.msg = p.skip || '만들 파일이 없습니다'; setG('건너뜀 · ' + it.msg); nSkip++; renderQueue(); continue; }
+    const rows = p.outs.map(o => {
+      const r = document.createElement('div'); r.className = 'sr';
+      r.innerHTML = `<span class="ic"></span><span class="fn">${esc(o.name)}</span><span class="act"></span><span class="st">대기 중 · ${esc(o.how)}</span><span class="pb"><i></i></span>`;
+      g.append(r); return r;
+    });
+    let ok = 0;
+    for (const [oi, o] of p.outs.entries()) {
+      const row = rows[oi], st = row.querySelector('.st'), bar = row.querySelector('.pb i'), ic = row.querySelector('.ic');
+      ic.innerHTML = '<span class="spin"></span>';
+      st.textContent = o.encodes ? '인코딩 중…' : '복사 중…';
+      setG(`${oi + 1}/${p.outs.length}`);
+      try {
+        const r = await ffRun(it, o.args, {dur: o.dur, prog: x => {
+          bar.style.width = (x * 100).toFixed(1) + '%'; st.textContent = `${o.encodes ? '인코딩' : '복사'} 중 ${Math.round(x * 100)}%`;
+          it.prog = (oi + x) / p.outs.length; it.msg = `${oi + 1}/${p.outs.length} · ${Math.round(it.prog * 100)}%`; setRowProgress(it);
+        }});
+        if (r.code !== 0) throw new Error(lastErr(r.log));
+        const [d] = await ffRead(it, [o.out]);
+        if (!d?.length) throw new Error('결과 파일이 비어 있습니다');
+        bar.style.width = '100%';
+        let target = null;
+        if (saveOne) target = saveOne;
+        else if (dir) { target = await mac.uniquePath(dir, o.name, taken); taken.push(target); }
+        if (target) { await mac.write(target, d); saved.push(target); row.querySelector('.fn').textContent = target.split(/[\\/]/).pop(); }
+        else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d])); a.download = o.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+        row.querySelector('.pb').hidden = true;
+        ic.innerHTML = '<svg style="color:var(--green)"><use href="#i-ok"/></svg>';
+        st.textContent = `${fmtSize(d.length)} · ${o.desc}`;
+        if (target) { const b = document.createElement('button'); b.className = 'ib'; b.title = T('Finder에서 보기'); b.innerHTML = '<svg><use href="#i-mag"/></svg>'; b.onclick = () => mac.reveal(target); row.querySelector('.act').append(b); }
+        ok++;
+      } catch (e) {
+        row.querySelector('.pb').hidden = true;
+        ic.innerHTML = '<svg style="color:var(--red)"><use href="#i-err"/></svg>';
+        st.className = 'st err';
+        if (canceled) { st.textContent = '중단됨'; rows.slice(oi + 1).forEach(r => { r.querySelector('.st').textContent = '중단됨'; r.querySelector('.pb').hidden = true; }); break; }
+        st.textContent = e?.message || '실패했습니다';
+      }
     }
+    if (canceled) { it.state = 'ready'; it.msg = ''; setG('중단됨'); renderQueue(); break; }
+    it.outs = ok;
+    if (ok === p.outs.length) { it.state = 'done'; nDone++; setG(`완료 · ${ok}개`); }
+    else { it.state = 'error'; it.msg = `${p.outs.length - ok}개 실패`; nFail++; setG(`${ok}/${p.outs.length}개 완료`); }
+    renderQueue();
   }
-  S.exporting = false;
-  document.querySelectorAll('#insp input,#insp select').forEach(i => i.disabled = false);
-  updateExport();
-  $('#shT').textContent = canceled ? '내보내기를 중단했습니다' : saved.length === p.outs.length ? (saved.length > 1 ? `파일 ${saved.length}개를 저장했습니다` : '저장했습니다') : targets ? `${saved.length}/${p.outs.length}개 저장됨` : '완료';
+  G.exporting = false;
+  for (const j of jobs) if (j.it.state === 'running') j.it.state = 'ready';
+  document.querySelectorAll('#insp input,#insp select,#queue input').forEach(i => i.disabled = false);
+  $('#qAdd').disabled = $('#open').disabled = false;
+  renderQueue(); renderInspector(); updateExport();
+  const parts = [];
+  if (nDone) parts.push(jobs.length > 1 ? `파일 ${nDone}개 완료` : '저장했습니다');
+  if (nFail) parts.push(`${nFail}개 실패`);
+  if (nSkip) parts.push(`${nSkip}개 건너뜀`);
+  $('#shT').textContent = canceled ? '처리를 중단했습니다' : parts.join(' · ') || '완료';
   $('#shCancel').hidden = true; $('#shDone').hidden = false;
   if (saved.length) { $('#shReveal').hidden = false; $('#shReveal').onclick = () => mac.reveal(saved[0]); }
-  if (canceled && gen === S.gen && S.hasVideo && !S.thumbs.length) analyze(gen);
-  if (saved.length && !canceled) mac?.notify?.(saved.length > 1 ? `파일 ${saved.length}개를 저장했습니다` : '저장했습니다', saved[0].split(/[\\/]/).pop());
+  if (canceled && S !== EMPTY && S.hasVideo && !S.analyzed) analyze(S, G.gen);
+  if (saved.length && !canceled) mac?.notify?.(jobs.length > 1 ? `대기열 처리 완료 · 파일 ${saved.length}개 저장` : '저장했습니다', saved[0].split(/[\\/]/).pop());
 }
-$('#go').onclick = startExport; $('#exportTb').onclick = startExport;
+$('#go').onclick = () => mode === 'batch' ? exportAll() : exportCurrent();
+$('#exportTb').onclick = exportCurrent; $('#qGo').onclick = exportAll;
 $('#shCancel').onclick = () => { canceled = true; $('#shT').textContent = '중단하는 중…'; ffCancel(); };
 $('#shDone').onclick = () => { $('#shw').hidden = true; };
 
-/* ================= Open / drop / menu ================= */
-const openFile = () => { if (!S.exporting) $('#file').click(); };
-$('#open').onclick = openFile; $('#openBig').onclick = openFile;
-$('#file').onchange = e => { load(e.target.files[0]); e.target.value = ''; };
+/* ================= open / drop / menu ================= */
+const openFile = () => { if (!G.exporting) $('#file').click(); };
+$('#open').onclick = openFile; $('#openBig').onclick = openFile; $('#qAdd').onclick = openFile;
+$('#file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 const viewer = $('#viewer');
 document.addEventListener('dragover', e => { e.preventDefault(); viewer.classList.add('over'); });
 document.addEventListener('dragleave', e => { if (!e.relatedTarget) viewer.classList.remove('over'); });
-document.addEventListener('drop', e => { e.preventDefault(); viewer.classList.remove('over'); if (!S.exporting) load(e.dataTransfer.files[0]); });
+document.addEventListener('drop', e => { e.preventDefault(); viewer.classList.remove('over'); if (!G.exporting) addFiles(e.dataTransfer.files); });
 
 mac?.onMenu?.(cmd => {
   const m = {
-    open: openFile, export: startExport, inspector: toggleInsp, play: togglePlay, playRange,
+    open: openFile, export: exportCurrent, exportAll, inspector: toggleInsp, queue: toggleQueue, play: togglePlay, playRange,
     frameBack: () => step(-1 / S.fps), frameFwd: () => step(1 / S.fps), kfPrev, kfNext,
-    setIn, setOut, clear: clearSel, goIn, goOut,
+    setIn, setOut, clear: clearSel, goIn, goOut, prevFile: () => moveSel(-1), nextFile: () => moveSel(1),
   }[cmd];
   if (m && $('#shw').hidden) m();
 });
-paint(); updateExport();
+showEmpty();
+window.__ts = {items: () => items, get S() { return S; }, B, get mode() { return mode; }};
 }
 </script>
 </body>
